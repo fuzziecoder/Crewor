@@ -4,15 +4,22 @@ import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card } from "@/components/ui/primitives";
 import type { DemoEvent } from "@/lib/data/demo-data";
-import { useFollowedAgencies, useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import {
+  useAcceptedEvents,
+  useFollowedAgencies,
+  useSavedEvents,
+} from "@/lib/hooks/use-client-prefs";
 
 export function EventDetailClient({ event }: { event: DemoEvent }) {
   const [applied, setApplied] = useState(false);
   const { isSaved, toggleSave } = useSavedEvents();
   const { isFollowing, toggleFollow } = useFollowedAgencies();
+  const { isAccepted, getSpotsLeft } = useAcceptedEvents();
   const saved = isSaved(event.id);
   const following = isFollowing(event.agency);
-  const seatsLeft = event.headcount - event.confirmedCount;
+  const confirmedByYou = isAccepted(event.id);
+  const spotsLeft = getSpotsLeft(event.id, event.headcount, event.confirmedCount);
+  const isFull = spotsLeft === 0;
 
   async function handleShare() {
     const url = typeof window !== "undefined" ? window.location.href : "";
@@ -69,7 +76,9 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
             <Badge tone="lime">
               {event.payAmountInr ? `₹${event.payAmountInr} · ${event.payType}` : event.payType}
             </Badge>
-            <Badge tone="neutral">{seatsLeft} spots left</Badge>
+            <Badge tone={isFull ? "pink" : "neutral"}>
+              {isFull ? "Full · 0 spots left" : `${spotsLeft} spots left`}
+            </Badge>
           </div>
           <h1 className="font-display pt-1 text-2xl leading-tight font-medium text-[var(--text-ink)]">
             {event.title}
@@ -134,8 +143,19 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
 
       {/* Sticky Apply CTA */}
       <div className="pb-safe fixed right-0 bottom-0 left-0 z-40 mx-auto w-full max-w-md border-t border-[var(--border-hairline)] bg-[var(--surface-paper)]/95 px-4 pt-3 backdrop-blur-md">
-        <Button fullWidth onClick={() => setApplied(true)} disabled={applied} className="py-3.5">
-          {applied ? "Applied ✓" : `Apply · ₹0 fee`}
+        <Button
+          fullWidth
+          onClick={() => setApplied(true)}
+          disabled={applied || confirmedByYou || isFull}
+          className="py-3.5"
+        >
+          {confirmedByYou
+            ? "Confirmed ✓"
+            : isFull
+            ? "Full · Waitlist only"
+            : applied
+            ? "Applied ✓ (awaiting offer)"
+            : "Apply · ₹0 fee"}
         </Button>
       </div>
     </div>

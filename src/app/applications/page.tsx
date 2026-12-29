@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Button, Card } from "@/components/ui/primitives";
-import { DEMO_APPLICATIONS } from "@/lib/data/demo-data";
+import { DEMO_APPLICATIONS, DEMO_EVENTS } from "@/lib/data/demo-data";
+import { useAcceptedEvents } from "@/lib/hooks/use-client-prefs";
 
 export default function ApplicationsPage() {
-  const [offerState, setOfferState] = useState<"pending" | "accepted" | "declined">("pending");
+  const [declinedIds, setDeclinedIds] = useState<string[]>([]);
+  const { isAccepted, acceptEvent, getSpotsLeft } = useAcceptedEvents();
 
   return (
     <AppShell
@@ -16,6 +18,14 @@ export default function ApplicationsPage() {
     >
       {DEMO_APPLICATIONS.map((app) => {
         const isSelected = app.status === "selected";
+        const accepted = isAccepted(app.eventId);
+        const declined = declinedIds.includes(app.eventId);
+        const event = DEMO_EVENTS.find((e) => e.id === app.eventId);
+        const spotsLeft = event
+          ? getSpotsLeft(event.id, event.headcount, event.confirmedCount)
+          : 0;
+        const isFull = spotsLeft === 0 && !accepted;
+
         return (
           <Card key={app.id} variant="paper" className="space-y-2.5">
             <div className="flex items-start justify-between gap-2">
@@ -25,37 +35,45 @@ export default function ApplicationsPage() {
                 </h2>
                 <p className="text-xs text-[var(--text-ash)]">
                   {app.roleTitle} · {app.payLabel}
+                  {event ? ` · ${spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}` : ""}
                 </p>
               </div>
               <Badge
                 tone={
                   isSelected
-                    ? offerState === "accepted"
+                    ? accepted
                       ? "mint"
+                      : declined
+                      ? "pink"
                       : "lime"
                     : app.status === "shortlisted"
                     ? "pink"
                     : "neutral"
                 }
               >
-                {isSelected && offerState === "accepted"
+                {isSelected && accepted
                   ? "confirmed"
-                  : isSelected && offerState === "declined"
+                  : isSelected && declined
                   ? "declined"
                   : app.status}
               </Badge>
             </div>
 
-            {isSelected && offerState === "pending" ? (
+            {isSelected && !accepted && !declined ? (
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <Button onClick={() => setOfferState("accepted")}>Accept offer</Button>
-                <Button variant="secondary" onClick={() => setOfferState("declined")}>
+                <Button disabled={isFull} onClick={() => acceptEvent(app.eventId)}>
+                  {isFull ? "Position full" : "Accept offer"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setDeclinedIds((prev) => [...prev, app.eventId])}
+                >
                   Decline
                 </Button>
               </div>
             ) : null}
 
-            {isSelected && offerState === "accepted" ? (
+            {isSelected && accepted ? (
               <div className="flex gap-2 pt-1 text-xs">
                 <Link href={`/events/${app.eventId}/group`} className="font-medium underline">
                   Open private event group →

@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { INDIAN_CITIES } from "@/components/ui/city-select";
 import { DEMO_EVENTS, type DemoCategory } from "@/lib/data/demo-data";
-import { useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import { useAcceptedEvents, useSavedEvents } from "@/lib/hooks/use-client-prefs";
 
 const CHIPS: Array<{ value: "all" | DemoCategory; label: string }> = [
   { value: "all", label: "All" },
@@ -22,6 +22,7 @@ export default function HomePage() {
   const [category, setCategory] = useState<"all" | DemoCategory>("all");
   const [showBanner, setShowBanner] = useState(true);
   const { isSaved, toggleSave } = useSavedEvents();
+  const { getSpotsLeft } = useAcceptedEvents();
 
   const events = useMemo(() => {
     return DEMO_EVENTS.filter((e) => {
@@ -162,7 +163,7 @@ export default function HomePage() {
         <div className="flex flex-col gap-3">
           {events.map((evt) => {
             const saved = isSaved(evt.id);
-            const spotsLeft = evt.headcount - evt.confirmedCount;
+            const spotsLeft = getSpotsLeft(evt.id, evt.headcount, evt.confirmedCount);
             return (
               <article
                 key={evt.id}
@@ -201,7 +202,8 @@ export default function HomePage() {
                 <div className="flex items-center justify-between gap-2 p-3.5">
                   <div className="space-y-0.5 text-xs">
                     <p className="font-medium text-[var(--text-ink)]">
-                      {evt.payAmountInr ? `₹${evt.payAmountInr} · ${evt.payType}` : evt.payType} · {spotsLeft} spots left
+                      {evt.payAmountInr ? `₹${evt.payAmountInr} · ${evt.payType}` : evt.payType} ·{" "}
+                      {spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}
                     </p>
                     <p className="text-[var(--text-ash)]">
                       {evt.dateLabel} · {evt.shiftLabel}
