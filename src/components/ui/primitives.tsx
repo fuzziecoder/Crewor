@@ -40,7 +40,7 @@ export function Button({
     secondary:
       "bg-[var(--surface-paper)] text-[var(--text-ink)] border border-[var(--border-glass)] hover:bg-[var(--surface-bone)]",
     ghost: "bg-transparent text-[var(--text-ink)] hover:bg-black/5",
-    volt: "bg-[var(--aurora-lime)] text-[var(--text-ink)] hover:brightness-95",
+    volt: "bg-[var(--accent-volt)] text-[var(--text-ink)] hover:brightness-95",
   };
   return (
     <button

@@ -62,8 +62,8 @@ export default function NewEventImportPage() {
           </div>
 
           {parsed.missingFields.length > 0 ? (
-            <div className="rounded-[12px] border border-amber-300 bg-amber-50 p-3">
-              <p className="font-medium text-amber-900">Flagged missing fields</p>
+            <div className="rounded-[12px] border border-emerald-200 bg-[#DCFCE7] p-3">
+              <p className="font-medium text-emerald-950">Flagged missing fields</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {parsed.missingFields.map((field) => (
                   <Badge key={field} tone="neutral">{field}</Badge>

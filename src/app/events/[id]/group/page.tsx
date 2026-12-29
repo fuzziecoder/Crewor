@@ -56,7 +56,7 @@ export default function EventGroupPage() {
           href={event.mapUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex pt-1 font-medium text-[var(--aurora-lime)] underline"
+          className="inline-flex pt-1 font-medium text-[var(--accent-volt)] underline"
         >
           Open venue map →
         </a>

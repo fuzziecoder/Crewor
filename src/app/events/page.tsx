@@ -183,7 +183,7 @@ export default function HomePage() {
                       onClick={() => toggleSave(evt.id)}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 backdrop-blur-md"
                     >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? "#FFE74C" : "none"} stroke={saved ? "#FFE74C" : "#FFFFFF"} strokeWidth="2">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? "#DCFCE7" : "none"} stroke={saved ? "#DCFCE7" : "#FFFFFF"} strokeWidth="2">
                         <path d="M12 20.5 4.9 13.6a4.8 4.8 0 0 1 6.8-6.8L12 7.1l.3-.3a4.8 4.8 0 1 1 6.8 6.8L12 20.5Z" />
                       </svg>
                     </button>

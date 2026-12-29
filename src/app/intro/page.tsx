@@ -9,7 +9,7 @@ const SLIDES = [
   {
     title: "Find verified shifts",
     body: "Browse event roles across weddings, tech summits, concerts, and corporate expos — always ₹0 to apply.",
-    accent: "bg-[#FFF8C4]",
+    accent: "bg-[#DCFCE7]",
     icon: (
       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1A1E1F" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7" />

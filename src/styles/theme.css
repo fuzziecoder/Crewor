@@ -2,7 +2,7 @@
  * Crewor — Volt Ledger / Clean Studio Theme Tokens
  * Single source of truth for all colors, typography, spacing, and radii.
  * App canvas matches the crisp neutral light reference (#F5F6F7 canvas, #FFFFFF flat cards, #1A1E1F obsidian pills/dock).
- * Accent Volt (#FFE74C) is reserved strictly for subtle highlights, badges, and dismissible banners.
+ * Accent highlight (#DCFCE7 soft mint green) matches the Group badge across banners, chips, and highlights.
  */
 
 :root {
@@ -22,10 +22,10 @@
   --border-hairline: #e6e8eb;
   --border-glass: rgba(17, 19, 21, 0.08);
 
-  /* Brand & Volt Ledger Accent (used sparingly) */
+  /* Brand & Accent (soft mint green matching the Group badge) */
   --accent-primary: #1a1e1f;
-  --accent-volt: #ffe74c;
-  --accent-volt-soft: #fff8c4;
+  --accent-volt: #dcfce7;
+  --accent-volt-soft: #ecfdf5;
   --accent-mint: #22c55e;
   --accent-mint-soft: #dcfce7;
   --accent-pink-soft: #fce7f3;

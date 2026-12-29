@@ -22,7 +22,7 @@ export default async function SchedulePage() {
         <div className="flex flex-wrap gap-2 pt-2">
           <Link
             href="/pass"
-            className="rounded-full bg-[var(--aurora-lime)] px-3 py-1.5 text-xs font-medium text-[var(--text-ink)]"
+            className="rounded-full bg-[var(--accent-volt)] px-3 py-1.5 text-xs font-medium text-[var(--text-ink)]"
           >
             QR Pass
           </Link>
