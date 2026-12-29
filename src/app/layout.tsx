@@ -15,9 +15,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Crewor — Event Staffing & Crew Platform",
-  description:
-    "Mobile-first platform replacing WhatsApp event staffing in India. Apply in one tap, check in with QR, track pay clearly.",
+  title: "Crewor",
+  description: "Event staffing and crew coordination app.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Crewor",
+  },
   icons: {
     icon: "/brand/favicon.svg",
     apple: "/brand/crewor-app-icon.svg",
@@ -27,6 +31,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
   themeColor: "#FFF7FB",
 };
 

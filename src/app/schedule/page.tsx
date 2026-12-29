@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Card } from "@/components/ui/primitives";
+import { getAppSession } from "@/lib/auth/session";
 import { DEMO_EVENTS } from "@/lib/data/demo-data";
 
-export default function SchedulePage() {
+export default async function SchedulePage() {
+  const session = await getAppSession();
+  if (!session) redirect("/login?next=/schedule");
   const confirmed = DEMO_EVENTS[0]!;
 
   return (
-    <AppShell title="My schedule" subtitle="Confirmed shifts and event-day shortcuts.">
+    <AppShell role={session.role} title="My Shifts">
       <Card variant="dark" className="space-y-2">
         <Badge tone="lime">Next shift</Badge>
         <h2 className="font-display text-lg font-normal">{confirmed.title}</h2>
@@ -20,13 +24,13 @@ export default function SchedulePage() {
             href="/pass"
             className="rounded-full bg-[var(--aurora-lime)] px-3 py-1.5 text-xs font-medium text-[var(--text-ink)]"
           >
-            Show QR Pass
+            QR Pass
           </Link>
           <Link
-            href={`/events/${confirmed.id}/group`}
+            href="/applications"
             className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white"
           >
-            Event group
+            Offers
           </Link>
           <Link
             href="/payments"

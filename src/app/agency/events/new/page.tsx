@@ -18,12 +18,12 @@ export default function NewEventImportPage() {
 
   return (
     <AppShell
-      title="Import WhatsApp post"
-      subtitle="Extracts fields and flags missing ones. Nothing auto-publishes."
-      showBottomNav={false}
+      role="agency"
+      title="Create event"
+      subtitle="Paste a WhatsApp post. Nothing auto-publishes."
     >
       <Card variant="paper" className="space-y-3">
-        <Field label="Paste WhatsApp staffing requirement">
+        <Field label="WhatsApp requirement">
           <textarea
             rows={5}
             value={rawText}
@@ -59,10 +59,6 @@ export default function NewEventImportPage() {
               <p className="text-[var(--text-ash)]">Pay (INR)</p>
               <p className="font-medium">{parsed.payAmountInr ? `₹${parsed.payAmountInr}` : "Missing"}</p>
             </div>
-            <div className="col-span-2 rounded-[10px] bg-[var(--surface-paper)] p-2">
-              <p className="text-[var(--text-ash)]">Shift</p>
-              <p className="font-medium">{parsed.shiftHint ?? "Missing"}</p>
-            </div>
           </div>
 
           {parsed.missingFields.length > 0 ? (
@@ -76,19 +72,9 @@ export default function NewEventImportPage() {
             </div>
           ) : null}
 
-          <Button
-            fullWidth
-            variant="volt"
-            disabled={approved}
-            onClick={() => setApproved(true)}
-          >
+          <Button fullWidth variant="volt" disabled={approved} onClick={() => setApproved(true)}>
             {approved ? "Approved & Published ✓" : "Approve & Publish Event"}
           </Button>
-          {approved ? (
-            <p className="text-center text-[11px] text-[var(--text-ash)]">
-              Share back to WhatsApp: <code>https://crewor.in/events/evt-wedding-chennai</code>
-            </p>
-          ) : null}
         </Card>
       ) : null}
     </AppShell>

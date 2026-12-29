@@ -6,7 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Card, EmptyState, inputClassName } from "@/components/ui/primitives";
 import { DEMO_EVENTS, type DemoCategory, type DemoPayType } from "@/lib/data/demo-data";
 
-const CATEGORIES: Array<{ value: "all" | DemoCategory; label: string }> = [
+const PHASE1_CATEGORIES: Array<{ value: "all" | DemoCategory; label: string }> = [
   { value: "all", label: "All" },
   { value: "weddings", label: "Weddings" },
   { value: "tech", label: "Tech" },
@@ -15,7 +15,6 @@ const CATEGORIES: Array<{ value: "all" | DemoCategory; label: string }> = [
   { value: "corporate", label: "Corporate" },
   { value: "promotions", label: "Promotions" },
   { value: "sports", label: "Sports" },
-  { value: "community", label: "Volunteering" },
 ];
 
 export default function EventsPage() {
@@ -24,10 +23,18 @@ export default function EventsPage() {
   const [category, setCategory] = useState<"all" | DemoCategory>("all");
   const [payType, setPayType] = useState<"all" | DemoPayType>("all");
 
-  const cities = useMemo(() => Array.from(new Set(DEMO_EVENTS.map((e) => e.city))), []);
+  // Community volunteering is Phase 4 — excluded from Phase 1 feed
+  const activeEvents = useMemo(
+    () => DEMO_EVENTS.filter((e) => e.category !== "community"),
+    []
+  );
+  const cities = useMemo(
+    () => Array.from(new Set(activeEvents.map((e) => e.city))),
+    [activeEvents]
+  );
 
   const filtered = useMemo(() => {
-    return DEMO_EVENTS.filter((evt) => {
+    return activeEvents.filter((evt) => {
       if (city !== "all" && evt.city !== city) return false;
       if (category !== "all" && evt.category !== category) return false;
       if (payType !== "all" && evt.payType !== payType) return false;
@@ -42,13 +49,10 @@ export default function EventsPage() {
       }
       return true;
     });
-  }, [query, city, category, payType]);
+  }, [activeEvents, query, city, category, payType]);
 
   return (
-    <AppShell
-      title="Find shifts"
-      subtitle="Verified agencies only · ₹0 fee to apply · Phone hidden until confirmed."
-    >
+    <AppShell role="worker" title="Shifts">
       <input
         type="search"
         value={query}
@@ -58,7 +62,7 @@ export default function EventsPage() {
       />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {CATEGORIES.map((item) => (
+        {PHASE1_CATEGORIES.map((item) => (
           <button
             key={item.value}
             type="button"
@@ -106,12 +110,12 @@ export default function EventsPage() {
       {filtered.length === 0 ? (
         <EmptyState
           title="No matching shifts"
-          description="Try clearing a filter or switching city to see more verified events."
+          description="Try clearing a filter or switching city."
         />
       ) : (
         filtered.map((evt) => (
           <Link key={evt.id} href={`/events/${evt.id}`}>
-            <Card variant="paper" className="space-y-2.5 transition hover:border-[var(--surface-obsidian)]">
+            <Card variant="paper" className="space-y-2 transition hover:border-[var(--surface-obsidian)]">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="font-display text-base leading-snug font-medium text-[var(--text-ink)]">
@@ -121,7 +125,7 @@ export default function EventsPage() {
                     {evt.agency} · {evt.city}
                   </p>
                 </div>
-                <Badge tone={evt.isVolunteer ? "mint" : evt.payType === "paid" ? "lime" : "pink"}>
+                <Badge tone={evt.payType === "paid" ? "lime" : "pink"}>
                   {evt.payAmountInr ? `₹${evt.payAmountInr}` : evt.payType.replace("_", " ")}
                 </Badge>
               </div>
