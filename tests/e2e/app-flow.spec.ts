@@ -23,7 +23,7 @@ test.describe("Crewor mobile app flow (390x844)", () => {
 
     await page.getByRole("button", { name: /Find work/i }).click();
     await page.getByPlaceholder("Full name").fill("Meera Krishnan");
-    await page.getByPlaceholder("e.g. Chennai").fill("Chennai");
+    await page.getByPlaceholder("Search or select city").fill("Chennai");
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page).toHaveURL(/\/events$/);
@@ -54,7 +54,7 @@ test.describe("Crewor mobile app flow (390x844)", () => {
 
     await page.getByRole("button", { name: /Find work/i }).click();
     await page.getByPlaceholder("Full name").fill("Arjun Nair");
-    await page.getByPlaceholder("e.g. Chennai").fill("Chennai");
+    await page.getByPlaceholder("Search or select city").fill("Chennai");
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page).toHaveURL(/\/events\/evt-wedding-chennai$/);

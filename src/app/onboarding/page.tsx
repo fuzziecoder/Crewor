@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
+import { CitySelect } from "@/components/ui/city-select";
 
 function OnboardingForm() {
   const router = useRouter();
@@ -118,12 +119,12 @@ function OnboardingForm() {
               />
             </Field>
             <Field label="City">
-              <input
+              <CitySelect
                 required
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Chennai"
-                className={inputClassName}
+                onChange={setCity}
+                placeholder="Search or select city"
+                ariaLabel="City"
               />
             </Field>
 
@@ -139,12 +140,12 @@ function OnboardingForm() {
                   />
                 </Field>
                 <Field label="Organisation city">
-                  <input
+                  <CitySelect
                     required
                     value={orgCity}
-                    onChange={(e) => setOrgCity(e.target.value)}
-                    placeholder="e.g. Chennai"
-                    className={inputClassName}
+                    onChange={setOrgCity}
+                    placeholder="Search or select organisation city"
+                    ariaLabel="Organisation city"
                   />
                 </Field>
               </>
