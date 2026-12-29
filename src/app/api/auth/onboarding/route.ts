@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import {
-  SESSION_COOKIE_NAME,
-  getAppSession,
-  getHomeRouteForRole,
-  sanitizeNextPath,
-  type AppSession,
-} from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { sanitizeNextPath } from "@/lib/auth/redirects";
+import { getHomeRouteForRole } from "@/lib/auth/session";
 import { containsAadhaarLikeNumber, isAtLeast18 } from "@/lib/validation/auth";
 
 const onboardingSchema = z
@@ -36,13 +32,18 @@ const onboardingSchema = z
   );
 
 export async function POST(request: Request) {
-  const existing = await getAppSession();
-  if (!existing) {
-    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  }
-
   try {
-    const body = await request.json();
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => null);
     const parsed = onboardingSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -51,28 +52,46 @@ export async function POST(request: Request) {
       );
     }
 
-    const updated: AppSession = {
-      ...existing,
-      role: parsed.data.role,
-      onboarded: true,
-      name: parsed.data.name,
-      dob: parsed.data.dob,
-      city: parsed.data.city,
-      orgName: parsed.data.role === "agency" ? parsed.data.orgName : undefined,
-      orgCity: parsed.data.role === "agency" ? parsed.data.orgCity : undefined,
-    };
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: user.id,
+          display_name: parsed.data.name,
+          dob: parsed.data.dob,
+          city: parsed.data.city,
+          age_confirmed_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
+
+    if (profileError) {
+      return NextResponse.json(
+        { error: "Could not save your profile. Please confirm your date of birth (18+)." },
+        { status: 400 }
+      );
+    }
+
+    if (parsed.data.role === "agency" && parsed.data.orgName && parsed.data.orgCity) {
+      const { error: orgError } = await supabase.from("organisations").insert({
+        name: parsed.data.orgName,
+        city: parsed.data.orgCity,
+        status: "pending",
+        created_by: user.id,
+      });
+
+      if (orgError) {
+        return NextResponse.json(
+          { error: "Profile saved, but could not register your organisation. Try again in Agency setup." },
+          { status: 400 }
+        );
+      }
+    }
 
     const nextSafe = sanitizeNextPath(parsed.data.next);
-    const redirectTo = nextSafe ?? getHomeRouteForRole(updated.role);
+    const redirectTo = nextSafe ?? getHomeRouteForRole(parsed.data.role);
 
-    const response = NextResponse.json({ session: updated, redirectTo });
-    response.cookies.set(SESSION_COOKIE_NAME, encodeURIComponent(JSON.stringify(updated)), {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-    return response;
+    return NextResponse.json({ ok: true, redirectTo });
   } catch {
     return NextResponse.json({ error: "Could not save profile." }, { status: 500 });
   }

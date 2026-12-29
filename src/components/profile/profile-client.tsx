@@ -36,7 +36,7 @@ export function ProfileClient({ session }: { session: AppSession }) {
 
   async function handleSignOut() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
+    router.replace("/signin");
     router.refresh();
   }
 

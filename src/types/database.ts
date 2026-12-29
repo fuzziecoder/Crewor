@@ -9,12 +9,14 @@ export type OrgRole =
 export interface Profile {
   id: string;
   display_name: string;
-  dob: string;
-  city: string;
+  dob: string | null;
+  city: string | null;
   skills: string[];
   avatar_path: string | null;
+  avatar_url: string | null;
   is_admin: boolean;
-  age_confirmed_at: string;
+  is_active: boolean;
+  age_confirmed_at: string | null;
   created_at: string;
   updated_at: string;
 }

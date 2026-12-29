@@ -52,6 +52,7 @@ interface CitySelectProps {
   placeholder?: string;
   required?: boolean;
   ariaLabel?: string;
+  inputClassNameOverride?: string;
 }
 
 export function CitySelect({
@@ -60,6 +61,7 @@ export function CitySelect({
   placeholder = "Search or select city",
   required = false,
   ariaLabel = "City",
+  inputClassNameOverride,
 }: CitySelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState(value);
@@ -114,7 +116,7 @@ export function CitySelect({
             setOpen(true);
           }}
           placeholder={placeholder}
-          className={`${inputClassName} pr-9`}
+          className={`${inputClassNameOverride ?? inputClassName} pr-8`}
         />
         <button
           type="button"

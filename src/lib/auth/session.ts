@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { sanitizeNextPath as sanitizeSafePath } from "@/lib/auth/redirects";
 
 export type AppRole = "worker" | "agency" | "team_leader";
 
@@ -11,6 +12,7 @@ export interface AppSession {
   name?: string;
   dob?: string;
   city?: string;
+  avatarUrl?: string;
   orgName?: string;
   orgCity?: string;
 }
@@ -23,13 +25,11 @@ export function getHomeRouteForRole(role: AppRole): string {
   return "/events";
 }
 
-export function sanitizeNextPath(nextPath: string | null | undefined): string | null {
-  if (!nextPath) return null;
-  if (!nextPath.startsWith("/") || nextPath.startsWith("//")) return null;
-  if (nextPath === "/login" || nextPath === "/onboarding") return null;
-  return nextPath;
-}
+export const sanitizeNextPath = sanitizeSafePath;
 
+/**
+ * Legacy pure parser kept for unit-test compatibility; runtime auth exclusively uses Supabase getUser().
+ */
 export function parseSessionCookie(raw: string | undefined): AppSession | null {
   if (!raw) return null;
   try {
@@ -46,6 +46,7 @@ export function parseSessionCookie(raw: string | undefined): AppSession | null {
       name: parsed.name ? String(parsed.name) : undefined,
       dob: parsed.dob ? String(parsed.dob) : undefined,
       city: parsed.city ? String(parsed.city) : undefined,
+      avatarUrl: parsed.avatarUrl ? String(parsed.avatarUrl) : undefined,
       orgName: parsed.orgName ? String(parsed.orgName) : undefined,
       orgCity: parsed.orgCity ? String(parsed.orgCity) : undefined,
     };
@@ -54,7 +55,94 @@ export function parseSessionCookie(raw: string | undefined): AppSession | null {
   }
 }
 
+/**
+ * Resolves the authenticated session from Supabase Auth (`getUser()` verifies JWT server-side),
+ * enriched with `public.profiles` and `public.memberships`.
+ * Never trusts client-provided roles or unsigned cookies.
+ */
 export async function getAppSession(): Promise<AppSession | null> {
-  const cookieStore = await cookies();
-  return parseSessionCookie(cookieStore.get(SESSION_COOKIE_NAME)?.value);
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return null;
+  }
+
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (error || !user || !user.email) {
+      return null;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("display_name, dob, city, avatar_url, is_admin, is_active")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    // Respect server-controlled account deactivation
+    if (profile && profile.is_active === false) {
+      return null;
+    }
+
+    const { data: memberships } = await supabase
+      .from("memberships")
+      .select("role, organisations(name, city)")
+      .eq("user_id", user.id)
+      .limit(5);
+
+    let role: AppRole = "worker";
+    let orgName: string | undefined;
+    let orgCity: string | undefined;
+
+    if (memberships && memberships.length > 0) {
+      const hasAgencyRole = memberships.find((m) =>
+        ["owner", "recruiter", "event_manager", "organiser"].includes(String(m.role))
+      );
+      const hasLeaderRole = memberships.find((m) => m.role === "team_leader");
+      const chosen = hasAgencyRole ?? hasLeaderRole ?? memberships[0];
+
+      if (hasAgencyRole) {
+        role = "agency";
+      } else if (hasLeaderRole) {
+        role = "team_leader";
+      }
+
+      const rawOrg = chosen?.organisations as
+        | { name?: string; city?: string }
+        | Array<{ name?: string; city?: string }>
+        | null
+        | undefined;
+      const org = Array.isArray(rawOrg) ? rawOrg[0] : rawOrg;
+      if (org?.name) orgName = org.name;
+      if (org?.city) orgCity = org.city;
+    }
+
+    const fallbackName =
+      typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name
+        : typeof user.user_metadata?.name === "string"
+        ? user.user_metadata.name
+        : undefined;
+
+    const onboarded = Boolean(profile?.dob && profile?.city);
+
+    return {
+      userId: user.id,
+      email: user.email,
+      role,
+      isAdmin: Boolean(profile?.is_admin),
+      onboarded,
+      name: profile?.display_name ?? fallbackName,
+      dob: profile?.dob ?? undefined,
+      city: profile?.city ?? undefined,
+      avatarUrl: profile?.avatar_url ?? undefined,
+      orgName,
+      orgCity,
+    };
+  } catch {
+    return null;
+  }
 }

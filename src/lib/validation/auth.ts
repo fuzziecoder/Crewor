@@ -36,6 +36,104 @@ export function containsAadhaarLikeNumber(value: string): boolean {
   return compact.test(value) || grouped.test(value);
 }
 
+export function normalizeIndianPhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
+  return null;
+}
+
+export const passwordSchema = z
+  .string()
+  .min(6, "Password must be at least 6 characters")
+  .max(64, "Password must be 64 characters or fewer")
+  .refine((v) => /[A-Z]/.test(v), "Include at least one uppercase letter")
+  .refine((v) => /[a-z]/.test(v), "Include at least one lowercase letter")
+  .refine((v) => /\d/.test(v), "Include at least one number")
+  .refine((v) => /[^A-Za-z0-9]/.test(v), "Include at least one symbol");
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Enter a valid email address")
+  .max(254, "Email address is too long");
+
+export const signUpSchema = z
+  .object({
+    role: z.enum(["worker", "agency"]).default("worker"),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(80, "Full name is too long")
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    email: emailSchema,
+    dob: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")
+      .refine((v) => isAtLeast18(v), "You must be 18 or older to use Crewor"),
+    city: z.string().trim().min(2, "Select your city").max(60),
+    phone: z
+      .string()
+      .trim()
+      .max(20)
+      .optional()
+      .default("")
+      .refine(
+        (v) => v === "" || normalizeIndianPhone(v) !== null,
+        "Enter a valid 10-digit Indian mobile number"
+      ),
+    orgName: z
+      .string()
+      .trim()
+      .max(120)
+      .optional()
+      .default("")
+      .refine((v) => v === "" || !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    orgCity: z.string().trim().max(60).optional().default(""),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+    turnstileToken: z.string().optional(),
+    next: z.string().optional(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+  .refine(
+    (v) => v.role !== "agency" || (v.orgName.length >= 2 && v.orgCity.length >= 2),
+    {
+      message: "Enter your organisation name and city to hire a crew",
+      path: ["orgName"],
+    }
+  );
+
+export const signInSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Enter your password").max(128),
+  rememberMe: z.boolean().optional().default(true),
+  turnstileToken: z.string().optional(),
+  next: z.string().optional(),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+  turnstileToken: z.string().optional(),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((v) => v.password === v.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
 export const profileOnboardingSchema = z.object({
   display_name: z
     .string()

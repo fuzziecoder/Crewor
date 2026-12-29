@@ -4,4 +4,5 @@
 
 | Author | Commits |
 |---|---:|
-| fuzziecoder | 6 |
+| fuzziecoder | 11 |
+| dependabot[bot] | 1 |
