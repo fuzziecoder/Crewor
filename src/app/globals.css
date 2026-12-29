@@ -3,7 +3,7 @@
 
 html,
 body {
-  background-color: var(--surface-pearl);
+  background-color: var(--surface-canvas);
   color: var(--text-ink);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;

@@ -4,4 +4,4 @@
 
 | Author | Commits |
 |---|---:|
-| fuzziecoder | 3 |
+| fuzziecoder | 6 |

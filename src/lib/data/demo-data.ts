@@ -18,8 +18,11 @@ export interface DemoEvent {
   category: DemoCategory;
   city: string;
   venue: string;
+  distanceKm: number;
   mapUrl: string;
   dateLabel: string;
+  whenTag: "today" | "tomorrow" | "upcoming";
+  closeDateLabel: string;
   shiftLabel: string;
   roleTitle: string;
   headcount: number;
@@ -32,6 +35,9 @@ export interface DemoEvent {
   applyOpen: boolean;
   isVolunteer?: boolean;
   description: string;
+  /** Original Crewor CSS art gradient (no third-party photos copied) */
+  coverGradient: string;
+  friendsGoing: string[]; // Only friends who opted in
 }
 
 export const DEMO_EVENTS: DemoEvent[] = [
@@ -43,8 +49,11 @@ export const DEMO_EVENTS: DemoEvent[] = [
     category: "weddings",
     city: "Chennai",
     venue: "ITC Grand Chola, Guindy",
+    distanceKm: 3.4,
     mapUrl: "https://maps.google.com/?q=ITC+Grand+Chola+Chennai",
     dateLabel: "12 Jan 2027",
+    whenTag: "today",
+    closeDateLabel: "Closes 11 Jan, 6 PM",
     shiftLabel: "5:00 PM – 11:30 PM",
     roleTitle: "Banquet Service Crew",
     headcount: 24,
@@ -57,6 +66,8 @@ export const DEMO_EVENTS: DemoEvent[] = [
     applyOpen: true,
     description:
       "Premium wedding reception dinner service. Briefing starts 30 minutes before doors open at Ballroom B.",
+    coverGradient: "linear-gradient(145deg, #2C3E50 0%, #4A607A 45%, #D7A86E 100%)",
+    friendsGoing: ["Ananya", "Vikram"],
   },
   {
     id: "evt-tech-bengaluru",
@@ -66,8 +77,11 @@ export const DEMO_EVENTS: DemoEvent[] = [
     category: "tech",
     city: "Bengaluru",
     venue: "KTPO Convention Center, Whitefield",
+    distanceKm: 6.8,
     mapUrl: "https://maps.google.com/?q=KTPO+Convention+Center+Bengaluru",
     dateLabel: "18 Jan 2027",
+    whenTag: "tomorrow",
+    closeDateLabel: "Closes 16 Jan, 9 PM",
     shiftLabel: "7:30 AM – 5:30 PM",
     roleTitle: "Registration & Badge Desk",
     headcount: 18,
@@ -80,6 +94,8 @@ export const DEMO_EVENTS: DemoEvent[] = [
     applyOpen: true,
     description:
       "Welcome attendees, scan QR passes, hand out badges and swag kits for 2,000+ developers.",
+    coverGradient: "linear-gradient(145deg, #0F2027 0%, #203A43 52%, #2C5364 100%)",
+    friendsGoing: ["Riya"],
   },
   {
     id: "evt-concert-mumbai",
@@ -89,8 +105,11 @@ export const DEMO_EVENTS: DemoEvent[] = [
     category: "concerts",
     city: "Mumbai",
     venue: "Mahalaxmi Racecourse",
+    distanceKm: 4.1,
     mapUrl: "https://maps.google.com/?q=Mahalaxmi+Racecourse+Mumbai",
     dateLabel: "25 Jan 2027",
+    whenTag: "upcoming",
+    closeDateLabel: "Closes 23 Jan, 5 PM",
     shiftLabel: "2:00 PM – 11:00 PM",
     roleTitle: "VIP Zone Ushers",
     headcount: 30,
@@ -103,30 +122,36 @@ export const DEMO_EVENTS: DemoEvent[] = [
     applyOpen: true,
     description:
       "Manage VIP lane wristband checks and guide guests to seating decks smoothly.",
+    coverGradient: "linear-gradient(145deg, #3A1C71 0%, #6A3093 50%, #D76D77 100%)",
+    friendsGoing: ["Kabir", "Neha", "Dev"],
   },
   {
-    id: "evt-community-marina",
-    title: "Marina Beach Clean-Up Drive",
-    agency: "CoastGuard Volunteers Collective",
+    id: "evt-corporate-hyderabad",
+    title: "FinTech Leaders Conclave",
+    agency: "Vertex Crew India",
     agencyVerified: true,
-    category: "community",
-    city: "Chennai",
-    venue: "Marina Beach Lighthouse Entry",
-    mapUrl: "https://maps.google.com/?q=Marina+Beach+Lighthouse+Chennai",
-    dateLabel: "26 Jan 2027",
-    shiftLabel: "6:00 AM – 9:00 AM",
-    roleTitle: "Volunteer Crew",
-    headcount: 60,
-    confirmedCount: 38,
-    payType: "benefit_only",
-    payAmountInr: null,
-    dressCode: "Sportswear & cap",
-    benefits: ["Breakfast", "Gloves & kit", "Certificate"],
-    teamLeader: "Divya M.",
+    category: "corporate",
+    city: "Hyderabad",
+    venue: "HITEX Exhibition Center",
+    distanceKm: 5.2,
+    mapUrl: "https://maps.google.com/?q=HITEX+Exhibition+Center+Hyderabad",
+    dateLabel: "29 Jan 2027",
+    whenTag: "upcoming",
+    closeDateLabel: "Closes 27 Jan, 8 PM",
+    shiftLabel: "8:00 AM – 6:00 PM",
+    roleTitle: "Hospitality & Stage Runner",
+    headcount: 14,
+    confirmedCount: 9,
+    payType: "paid",
+    payAmountInr: 1350,
+    dressCode: "Black formal attire",
+    benefits: ["Buffet lunch", "Travel allowance"],
+    teamLeader: "Suresh K.",
     applyOpen: true,
-    isVolunteer: true,
     description:
-      "Partner-verified morning clean-up drive. All safety gloves and waste bags provided on site.",
+      "Support keynote speakers backstage, escort VIP delegates, and assist floor managers.",
+    coverGradient: "linear-gradient(145deg, #1E3C72 0%, #2A5298 55%, #5A82C4 100%)",
+    friendsGoing: [],
   },
 ];
 

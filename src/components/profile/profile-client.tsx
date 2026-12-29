@@ -41,15 +41,55 @@ export function ProfileClient({ session }: { session: AppSession }) {
   }
 
   return (
-    <AppShell role={session.role} title="Profile">
-      <div className="flex flex-wrap gap-2">
-        <Badge tone="ink">{session.role.replace("_", " ")}</Badge>
-        <Badge tone="mint">18+ · No Aadhaar</Badge>
+    <AppShell role={session.role} title={session.name || "Profile"} subtitle={session.city || session.role}>
+      {/* Verified Attendance Stats */}
+      <div className="grid grid-cols-3 gap-2">
+        <Card variant="paper" className="p-3 text-center">
+          <p className="font-display text-xl font-medium">5</p>
+          <p className="text-[11px] text-[var(--text-ash)]">Attended</p>
+        </Card>
+        <Card variant="paper" className="p-3 text-center">
+          <p className="font-display text-xl font-medium">34h</p>
+          <p className="text-[11px] text-[var(--text-ash)]">Verified hrs</p>
+        </Card>
+        <Card variant="paper" className="p-3 text-center">
+          <p className="font-display text-xl font-medium">Lv 2</p>
+          <p className="text-[11px] text-[var(--text-ash)]">Reliable</p>
+        </Card>
       </div>
+
+      <Card variant="paper" className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-medium">Badges & certificates</p>
+          <Badge tone="lime">Verified only</Badge>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge tone="neutral">First Shift</Badge>
+          <Badge tone="neutral">On-Time x3</Badge>
+          <Badge tone="mint">2 Certificates</Badge>
+        </div>
+      </Card>
+
+      {session.role === "worker" ? (
+        <div className="grid grid-cols-2 gap-2">
+          <Link
+            href="/schedule"
+            className="flex items-center justify-center rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-3 text-xs font-medium"
+          >
+            My Shifts
+          </Link>
+          <Link
+            href="/invite"
+            className="flex items-center justify-center rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-3 text-xs font-medium"
+          >
+            Invite friends
+          </Link>
+        </div>
+      ) : null}
 
       {error ? <ErrorState message={error} /> : null}
       {saved ? (
-        <Card variant="glass" className="text-xs font-medium text-[var(--text-ink)]">
+        <Card variant="paper" className="border-[var(--accent-mint)] bg-[var(--accent-mint-soft)] text-xs font-medium">
           Saved.
         </Card>
       ) : null}
@@ -65,7 +105,7 @@ export function ProfileClient({ session }: { session: AppSession }) {
           <Field label="City">
             <input value={city} onChange={(e) => setCity(e.target.value)} className={inputClassName} />
           </Field>
-          <label className="flex items-start gap-2.5 rounded-[12px] bg-[var(--surface-bone)] p-3 text-xs">
+          <label className="flex items-start gap-2.5 rounded-[12px] bg-[var(--surface-canvas)] p-3 text-xs">
             <input
               type="checkbox"
               checked={phoneConsent}

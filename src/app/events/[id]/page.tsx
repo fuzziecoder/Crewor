@@ -39,5 +39,5 @@ export default async function EventDetailPage({
     );
   }
 
-  return <EventDetailClient event={event} role={session.role} />;
+  return <EventDetailClient event={event} />;
 }

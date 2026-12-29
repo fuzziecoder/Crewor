@@ -8,10 +8,10 @@ interface BadgeProps {
 
 const toneClasses: Record<NonNullable<BadgeProps["tone"]>, string> = {
   ink: "bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]",
-  lime: "bg-[var(--aurora-lime)] text-[var(--text-ink)]",
-  mint: "bg-[var(--aurora-mint-soft)] text-[var(--text-ink)]",
-  pink: "bg-[var(--aurora-pink-soft)] text-[var(--text-ink)]",
-  neutral: "bg-[var(--surface-paper)] text-[var(--text-ink)] border border-[var(--border-hairline)]",
+  lime: "bg-[var(--accent-volt)] text-[var(--text-ink)]",
+  mint: "bg-[var(--accent-mint-soft)] text-[var(--text-ink)]",
+  pink: "bg-[var(--accent-pink-soft)] text-[var(--text-ink)]",
+  neutral: "bg-[var(--surface-canvas)] text-[var(--text-ink)] border border-[var(--border-hairline)]",
 };
 
 export function Badge({ children, tone = "neutral", className = "" }: BadgeProps) {

@@ -33,7 +33,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#FFF7FB",
+  themeColor: "#F5F6F7",
 };
 
 export default function RootLayout({
@@ -43,7 +43,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${outfit.variable} ${inter.variable}`}>
-      <body className="bg-crewor-aurora min-h-dvh">{children}</body>
+      <body className="bg-crewor-app min-h-dvh">{children}</body>
     </html>
   );
 }
