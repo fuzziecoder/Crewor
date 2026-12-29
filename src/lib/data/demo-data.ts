@@ -9,6 +9,7 @@ export type DemoCategory =
   | "community";
 
 export type DemoPayType = "paid" | "stipend" | "unpaid" | "benefit_only";
+export type ListingTab = "paid" | "unpaid" | "ngo" | "for_cause";
 
 export interface DemoEvent {
   id: string;
@@ -28,6 +29,7 @@ export interface DemoEvent {
   headcount: number;
   confirmedCount: number;
   payType: DemoPayType;
+  listingTab: ListingTab;
   payAmountInr: number | null;
   dressCode: string;
   benefits: string[];
@@ -59,6 +61,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
     headcount: 24,
     confirmedCount: 16,
     payType: "paid",
+    listingTab: "paid",
     payAmountInr: 1200,
     dressCode: "Black trousers, crisp white shirt, formal shoes",
     benefits: ["Dinner provided", "Return cab after 11 PM"],
@@ -87,6 +90,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
     headcount: 18,
     confirmedCount: 12,
     payType: "paid",
+    listingTab: "paid",
     payAmountInr: 1500,
     dressCode: "Smart casuals + event tee (provided)",
     benefits: ["Breakfast & lunch", "Event T-shirt", "Certificate"],
@@ -115,6 +119,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
     headcount: 30,
     confirmedCount: 22,
     payType: "stipend",
+    listingTab: "paid",
     payAmountInr: 900,
     dressCode: "All black + comfortable sneakers",
     benefits: ["Meals", "Festival pass access"],
@@ -143,6 +148,7 @@ export const DEMO_EVENTS: DemoEvent[] = [
     headcount: 14,
     confirmedCount: 9,
     payType: "paid",
+    listingTab: "paid",
     payAmountInr: 1350,
     dressCode: "Black formal attire",
     benefits: ["Buffet lunch", "Travel allowance"],
@@ -152,6 +158,95 @@ export const DEMO_EVENTS: DemoEvent[] = [
       "Support keynote speakers backstage, escort VIP delegates, and assist floor managers.",
     coverGradient: "linear-gradient(145deg, #1E3C72 0%, #2A5298 55%, #5A82C4 100%)",
     friendsGoing: [],
+  },
+  {
+    id: "evt-unpaid-designfest",
+    title: "South India Design Week Crew",
+    agency: "Madras Design Collective",
+    agencyVerified: true,
+    category: "corporate",
+    city: "Chennai",
+    venue: "Kalakshetra Foundation",
+    distanceKm: 4.5,
+    mapUrl: "https://maps.google.com/?q=Kalakshetra+Foundation+Chennai",
+    dateLabel: "02 Feb 2027",
+    whenTag: "upcoming",
+    closeDateLabel: "Closes 31 Jan, 6 PM",
+    shiftLabel: "9:00 AM – 4:00 PM",
+    roleTitle: "Student Crew & Wayfinding",
+    headcount: 20,
+    confirmedCount: 11,
+    payType: "benefit_only",
+    listingTab: "unpaid",
+    payAmountInr: null,
+    dressCode: "White tee + jeans",
+    benefits: ["Lunch & coffee", "All-access pass", "Certificate"],
+    teamLeader: "Priya V.",
+    applyOpen: true,
+    description:
+      "Ideal for college students building live event portfolios. Meals and verified certificate provided.",
+    coverGradient: "linear-gradient(145deg, #232526 0%, #414345 100%)",
+    friendsGoing: ["Ananya"],
+  },
+  {
+    id: "evt-ngo-fooddrive",
+    title: "Weekend Community Food Drive",
+    agency: "Feed Chennai Foundation",
+    agencyVerified: true,
+    category: "catering",
+    city: "Chennai",
+    venue: "Nungambakkam Relief Hub",
+    distanceKm: 2.9,
+    mapUrl: "https://maps.google.com/?q=Nungambakkam+Chennai",
+    dateLabel: "07 Feb 2027",
+    whenTag: "tomorrow",
+    closeDateLabel: "Closes 06 Feb, 8 PM",
+    shiftLabel: "7:00 AM – 11:00 AM",
+    roleTitle: "Meal Packing & Distribution",
+    headcount: 35,
+    confirmedCount: 24,
+    payType: "unpaid",
+    listingTab: "ngo",
+    payAmountInr: null,
+    dressCode: "Casual comfortable wear",
+    benefits: ["Breakfast", "Service certificate"],
+    teamLeader: "Deepak M.",
+    applyOpen: true,
+    isVolunteer: true,
+    description:
+      "Verified NGO initiative packing and distributing 500 fresh morning meals across central zones.",
+    coverGradient: "linear-gradient(145deg, #134E5E 0%, #3E8E7E 100%)",
+    friendsGoing: ["Riya", "Vikram"],
+  },
+  {
+    id: "evt-cause-cleanup",
+    title: "Ride & Clean for a Green Coast",
+    agency: "EcoCrew India",
+    agencyVerified: true,
+    category: "sports",
+    city: "Bengaluru",
+    venue: "Cubbon Park Bandstand",
+    distanceKm: 3.1,
+    mapUrl: "https://maps.google.com/?q=Cubbon+Park+Bengaluru",
+    dateLabel: "14 Feb 2027",
+    whenTag: "today",
+    closeDateLabel: "Closes 13 Feb, 6 PM",
+    shiftLabel: "6:00 AM – 9:30 AM",
+    roleTitle: "Route Marshal & Support",
+    headcount: 40,
+    confirmedCount: 28,
+    payType: "benefit_only",
+    listingTab: "for_cause",
+    payAmountInr: null,
+    dressCode: "Sportswear & shoes",
+    benefits: ["Breakfast", "Event tee", "Impact badge"],
+    teamLeader: "Meghna R.",
+    applyOpen: true,
+    isVolunteer: true,
+    description:
+      "Cause-driven Sunday ride and park clean-up supporting zero-waste urban spaces.",
+    coverGradient: "linear-gradient(145deg, #1B4332 0%, #40916C 100%)",
+    friendsGoing: ["Kabir"],
   },
 ];
 

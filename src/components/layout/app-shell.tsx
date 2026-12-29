@@ -115,21 +115,55 @@ export function AppShell({
   const navItems = NAV_BY_ROLE[role];
 
   return (
-    <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-safe pb-28">
+    <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-safe pb-28 lg:max-w-6xl lg:px-8 lg:pb-12">
       {!hideHeader ? (
-        <header className="sticky top-0 z-30 -mx-4 mb-3 flex items-center justify-between gap-2 bg-[var(--surface-canvas)]/90 px-4 py-2.5 backdrop-blur-md">
-          <Link href={role === "agency" ? "/agency" : role === "team_leader" ? "/leader/team" : "/events"}>
-            <Image
-              src="/brand/crewor-wordmark-dark.svg"
-              alt="crewor"
-              width={116}
-              height={24}
-              priority
-            />
-          </Link>
+        <header className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between gap-3 bg-[var(--surface-canvas)]/92 px-4 py-2.5 backdrop-blur-md lg:-mx-8 lg:border-b lg:border-[var(--border-hairline)] lg:px-8 lg:py-3">
+          <div className="flex items-center gap-6">
+            <Link href={role === "agency" ? "/agency" : role === "team_leader" ? "/leader/team" : "/events"}>
+              <Image
+                src="/brand/crewor-wordmark-dark.svg"
+                alt="crewor"
+                width={116}
+                height={24}
+                priority
+              />
+            </Link>
+
+            {/* Desktop inline navigation (replaces floating mobile dock on lg+) */}
+            {showBottomNav ? (
+              <nav
+                aria-label="Desktop navigation"
+                className="hidden items-center gap-1 lg:flex"
+              >
+                {navItems.map((item) => {
+                  const active =
+                    pathname === item.href ||
+                    (item.href !== "/agency" &&
+                      item.href !== "/events" &&
+                      pathname.startsWith(`${item.href}/`));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`rounded-full px-4 py-2 text-xs font-medium transition ${
+                        item.isCenter
+                          ? "bg-[var(--accent-volt)] text-[var(--text-ink)] hover:brightness-95"
+                          : active
+                          ? "bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
+                          : "text-[var(--text-ash)] hover:bg-[var(--surface-bone)] hover:text-[var(--text-ink)]"
+                      }`}
+                    >
+                      {item.isCenter ? "+ Create" : item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            ) : null}
+          </div>
+
           <div className="flex items-center gap-2">
             {rightSlot}
-            {/* Profile moved to top-right just like the clean mobile reference */}
+            {/* Profile moved to top-right on both mobile and desktop */}
             <Link
               href="/profile"
               aria-label="Profile"
@@ -160,7 +194,7 @@ export function AppShell({
       <main className="app-enter flex flex-1 flex-col gap-3">{children}</main>
 
       {showBottomNav ? (
-        <div className="pb-safe pointer-events-none fixed right-0 bottom-0 left-0 z-40 mx-auto flex w-full max-w-md justify-center px-5">
+        <div className="pb-safe pointer-events-none fixed right-0 bottom-0 left-0 z-40 mx-auto flex w-full max-w-md justify-center px-5 lg:hidden">
           <nav
             aria-label="App navigation"
             className="pointer-events-auto flex w-full items-center justify-around rounded-full bg-[var(--surface-obsidian)] px-3 py-2.5"

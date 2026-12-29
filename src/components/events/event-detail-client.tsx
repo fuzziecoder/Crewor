@@ -35,9 +35,9 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
   }
 
   return (
-    <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col pb-24">
+    <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col pb-24 lg:max-w-4xl lg:px-6 lg:pt-6">
       {/* Full-bleed TripGlide-style cover hero */}
-      <div className="relative h-64 w-full" style={{ background: event.coverGradient }}>
+      <div className="relative h-64 w-full lg:h-72 lg:rounded-[28px]" style={{ background: event.coverGradient }}>
         <div className="pt-safe flex items-center justify-between px-4">
           <Link
             href="/events"
@@ -142,7 +142,7 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
       </div>
 
       {/* Sticky Apply CTA */}
-      <div className="pb-safe fixed right-0 bottom-0 left-0 z-40 mx-auto w-full max-w-md border-t border-[var(--border-hairline)] bg-[var(--surface-paper)]/95 px-4 pt-3 backdrop-blur-md">
+      <div className="pb-safe fixed right-0 bottom-0 left-0 z-40 mx-auto w-full max-w-md border-t border-[var(--border-hairline)] bg-[var(--surface-paper)]/95 px-4 pt-3 backdrop-blur-md lg:max-w-4xl lg:rounded-t-[20px]">
         <Button
           fullWidth
           onClick={() => setApplied(true)}
