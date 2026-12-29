@@ -1,0 +1,72 @@
+/*
+ * Crewor — Aurora Theme Tokens
+ * Single source of truth for all colors, gradients, typography, spacing, and radii.
+ * Extracted directly from the Crewor logo background (pink blush, electric lime, neon mint, deep ink).
+ */
+
+:root {
+  /* Core Surfaces */
+  --surface-paper: #ffffff;
+  --surface-bone: #f8f6f8;
+  --surface-pearl: #fff7fb;
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --surface-obsidian: #0a0a0a;
+
+  /* Aurora Brand Gradient Palette (exact match to logo bg) */
+  --aurora-pink: #ffbdf0;
+  --aurora-pink-soft: #ffddf5;
+  --aurora-lime: #e7ff2e;
+  --aurora-lime-soft: #f2ff78;
+  --aurora-mint: #3fe652;
+  --aurora-mint-soft: #9bf59e;
+
+  /* Text & Borders */
+  --text-ink: #0a0a0a;
+  --text-ash: #6b6b73;
+  --text-on-dark: #ffffff;
+  --border-hairline: #e7e5ea;
+  --border-glass: rgba(10, 10, 10, 0.08);
+
+  /* Actions & Status */
+  --accent-primary: #0a0a0a;
+  --accent-volt: #e7ff2e;
+  --accent-pink: #ffbdf0;
+  --accent-mint: #3fe652;
+
+  /* Typography */
+  --font-display: "Outfit", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Radii (flat surfaces, no drop shadows) */
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-input: 10px;
+  --radius-button: 8px;
+  --radius-pill: 9999px;
+
+  /* Spacing Grid (4px / 8px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+
+/* Signature Aurora canvas matching the Crewor logo background */
+.bg-crewor-aurora {
+  background-color: var(--surface-pearl);
+  background-image:
+    radial-gradient(68% 68% at 16% 18%, var(--aurora-pink) 0%, rgba(255, 221, 245, 0.65) 48%, transparent 100%),
+    radial-gradient(72% 72% at 8% 94%, var(--aurora-lime) 0%, rgba(242, 255, 120, 0.78) 45%, transparent 100%),
+    radial-gradient(62% 62% at 98% 20%, var(--aurora-mint) 0%, rgba(155, 245, 158, 0.58) 46%, transparent 100%);
+}
+
+/* Frosted card surface sitting cleanly on top of the Aurora background */
+.surface-crewor-glass {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: var(--radius-card);
+}

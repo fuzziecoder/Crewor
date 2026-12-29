@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 416 86" width="416" height="86" fill="none" role="img" aria-label="Crewor logo dark">
+  <title>Crewor Logo Lockup (Light / Aurora Surfaces)</title>
+  <!-- Exact Crewor 4-circle + negative-space star mark -->
+  <g transform="translate(8, 11) scale(0.64)">
+    <path d="M10 29A20 20 0 0 1 30 9H70A20 20 0 0 1 90 29V71A20 20 0 0 1 70 91A20 20 0 0 1 50 71A20 20 0 0 1 70 51V49A20 20 0 0 1 50 29A20 20 0 0 1 30 49A20 20 0 0 1 10 29Z" fill="#0A0A0A" />
+    <circle cx="29.5" cy="71" r="19.2" fill="#0A0A0A" />
+  </g>
+  <!-- Pure vector miracle-style 'crewor' wordmark -->
+  <g transform="translate(72, 0)">
+    <g stroke="#0A0A0A" stroke-width="8.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M51 35 C47 31 41 29.5 34.5 29.5 C22.5 29.5 14 37.5 14 48 C14 58.5 22.5 66.5 34.5 66.5 C41.5 66.5 47.5 64.5 51.5 60.5" />
+      <path d="M67 66 V40.5 C67 34 72 29.5 79.5 29.5 C83 29.5 85.5 30.2 87.5 31.2" />
+      <path d="M98 47.5 H135.5 C135.5 36.8 128 29.5 116.5 29.5 C105.5 29.5 97.5 37.5 97.5 48 C97.5 58.8 106 66.5 118 66.5 C125 66.5 130.5 64 134 60" />
+      <path d="M148 31 L159 61.5 C160.5 65.5 166 66.5 169 62.5 L181.5 43.5 L194 62.5 C197 66.5 202.5 65.5 204 61.5 L215 31" />
+      <ellipse cx="243" cy="48" rx="17.5" ry="18.2" />
+      <path d="M276 66 V40.5 C276 34 281 29.5 288.5 29.5 C292 29.5 294.5 30.2 296.5 31.2" />
+    </g>
+    <path d="M312 10 L315.8 20.2 L326 24 L315.8 27.8 L312 38 L308.2 27.8 L298 24 L308.2 20.2 Z" fill="#0A0A0A" />
+    <path d="M330 6 L331.8 10.7 L336.5 12.5 L331.8 14.3 L330 19 L328.2 14.3 L323.5 12.5 L328.2 10.7 Z" fill="#0A0A0A" />
+  </g>
+</svg>

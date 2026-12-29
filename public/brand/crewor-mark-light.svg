@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none" role="img" aria-label="Crewor mark light">
+  <title>Crewor Mark (Light)</title>
+  <path
+    d="M10 29A20 20 0 0 1 30 9H70A20 20 0 0 1 90 29V71A20 20 0 0 1 70 91A20 20 0 0 1 50 71A20 20 0 0 1 70 51V49A20 20 0 0 1 50 29A20 20 0 0 1 30 49A20 20 0 0 1 10 29Z"
+    fill="#FFFFFF"
+  />
+  <circle cx="29.5" cy="71" r="19.2" fill="#FFFFFF" />
+</svg>

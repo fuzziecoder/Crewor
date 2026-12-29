@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none" role="img" aria-label="Crewor app icon dark">
+  <title>Crewor App Icon (Dark)</title>
+  <rect width="512" height="512" rx="112" fill="#0A0A0A" />
+  <g transform="translate(106, 106) scale(3)">
+    <path
+      d="M10 29A20 20 0 0 1 30 9H70A20 20 0 0 1 90 29V71A20 20 0 0 1 70 91A20 20 0 0 1 50 71A20 20 0 0 1 70 51V49A20 20 0 0 1 50 29A20 20 0 0 1 30 49A20 20 0 0 1 10 29Z"
+      fill="#FFFFFF"
+    />
+    <circle cx="29.5" cy="71" r="19.2" fill="#FFFFFF" />
+  </g>
+</svg>
