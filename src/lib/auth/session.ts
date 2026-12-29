@@ -127,7 +127,9 @@ export async function getAppSession(): Promise<AppSession | null> {
         ? user.user_metadata.name
         : undefined;
 
-    const onboarded = Boolean(profile?.dob && profile?.city);
+    const onboarded = Boolean(
+      profile?.city && (profile?.dob || role === "agency" || role === "team_leader")
+    );
 
     return {
       userId: user.id,

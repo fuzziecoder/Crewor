@@ -4,7 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
 
-const STEPS = [
+export interface AuthStepItem {
+  number: number;
+  title: string;
+  detail: string;
+}
+
+const DEFAULT_STEPS: AuthStepItem[] = [
   {
     number: 1,
     title: "Register your account",
@@ -20,16 +26,22 @@ const STEPS = [
     title: "Accept shifts & check in",
     detail: "Join verified events with QR check-in and tracked pay.",
   },
-] as const;
+];
 
 export function AuthSplitShell({
+  badgePrimary = "Join the Crew",
+  badgeSecondary = "Free to apply",
   heading = "Start your Journey",
   subheading = "Follow these simple steps to set up your account.",
+  steps = DEFAULT_STEPS,
   activeStepDefault = 1,
   children,
 }: {
+  badgePrimary?: string;
+  badgeSecondary?: string;
   heading?: string;
   subheading?: string;
+  steps?: readonly AuthStepItem[];
   activeStepDefault?: number;
   children: React.ReactNode;
 }) {
@@ -69,9 +81,9 @@ export function AuthSplitShell({
           <div className="relative mt-6 space-y-4 lg:mt-0 lg:space-y-5">
             <div className="space-y-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/65 bg-white/55 px-3 py-1 text-[11px] font-medium text-[var(--text-ink)] backdrop-blur-md">
-                <span>Join the Crew</span>
+                <span>{badgePrimary}</span>
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-mint)]" />
-                <span>Free to apply</span>
+                <span>{badgeSecondary}</span>
               </span>
 
               <h1 className="font-display text-2xl leading-[1.08] font-medium tracking-tight text-[var(--text-ink)] sm:text-3xl lg:text-[40px]">
@@ -84,7 +96,7 @@ export function AuthSplitShell({
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5">
-              {STEPS.map((step) => {
+              {steps.map((step) => {
                 const active = activeStep === step.number;
                 return (
                   <button

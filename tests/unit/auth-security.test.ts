@@ -83,6 +83,17 @@ describe("production auth validation & security", () => {
       confirmPassword: "Valid#1",
     });
     expect(valid.success).toBe(true);
+
+    const validAgencyNoDob = signUpSchema.safeParse({
+      role: "agency",
+      fullName: "Kaveri Lead",
+      email: "kaveri@example.com",
+      orgName: "Kaveri Events",
+      orgCity: "Chennai",
+      password: "Valid#1",
+      confirmPassword: "Valid#1",
+    });
+    expect(validAgencyNoDob.success).toBe(true);
   });
 
   it("normalizes Indian phone numbers cleanly", () => {

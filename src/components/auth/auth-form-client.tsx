@@ -169,8 +169,8 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
               role,
               fullName,
               email,
-              dob,
-              city,
+              dob: role === "worker" ? dob : "",
+              city: role === "agency" ? orgCity : city,
               phone,
               orgName: role === "agency" ? orgName : "",
               orgCity: role === "agency" ? orgCity : "",
@@ -256,14 +256,50 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
 
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
 
+  const isAgencySignup = mode === "signup" && role === "agency";
+
+  const panelCopy = isAgencySignup
+    ? {
+        badgePrimary: "For Agencies",
+        badgeSecondary: "Verified staffing",
+        heading: "Build your Crew",
+        subheading: "Post events, shortlist fast, and manage your team in one place.",
+        steps: [
+          {
+            number: 1,
+            title: "Register your agency",
+            detail: "Create your agency account and owner login.",
+          },
+          {
+            number: 2,
+            title: "Get verified & post shifts",
+            detail: "Verify your organisation and publish events.",
+          },
+          {
+            number: 3,
+            title: "Manage teams & attendance",
+            detail: "Assign leaders, scan QR passes, and track pay.",
+          },
+        ],
+      }
+    : {
+        badgePrimary: "Join the Crew",
+        badgeSecondary: "Free to apply",
+        heading: mode === "signup" ? "Start your Journey" : "Welcome back",
+        subheading:
+          mode === "signup"
+            ? "One quick form and you're straight into verified events."
+            : "Sign in to manage shifts, offers, and event chats.",
+        steps: undefined,
+      };
+
   return (
     <AuthSplitShell
-      heading={mode === "signup" ? "Start your Journey" : "Welcome back"}
-      subheading={
-        mode === "signup"
-          ? "One quick form and you're straight into verified events."
-          : "Sign in to manage shifts, offers, and event chats."
-      }
+      badgePrimary={panelCopy.badgePrimary}
+      badgeSecondary={panelCopy.badgeSecondary}
+      heading={panelCopy.heading}
+      subheading={panelCopy.subheading}
+      steps={panelCopy.steps}
       activeStepDefault={1}
     >
       <div className="space-y-2.5">
@@ -409,39 +445,39 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="auth-dob"
-                    className="block text-[11px] font-medium text-[var(--text-ink)]"
-                  >
-                    Date of birth <span className="font-normal text-[var(--text-ash)]">(18+)</span>
-                  </label>
-                  <input
-                    id="auth-dob"
-                    name="dob"
-                    type="date"
-                    required
-                    value={dob}
-                    onChange={(e) => setDob(e.target.value)}
-                    className={fieldClassName()}
-                  />
-                </div>
+              {role === "worker" ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="auth-dob"
+                      className="block text-[11px] font-medium text-[var(--text-ink)]"
+                    >
+                      Date of birth <span className="font-normal text-[var(--text-ash)]">(18+)</span>
+                    </label>
+                    <input
+                      id="auth-dob"
+                      name="dob"
+                      type="date"
+                      required
+                      value={dob}
+                      onChange={(e) => setDob(e.target.value)}
+                      className={fieldClassName()}
+                    />
+                  </div>
 
-                <div className="space-y-1">
-                  <span className="block text-[11px] font-medium text-[var(--text-ink)]">City</span>
-                  <CitySelect
-                    required
-                    value={city}
-                    onChange={setCity}
-                    placeholder="Select city"
-                    ariaLabel="City"
-                    inputClassNameOverride={fieldClassName()}
-                  />
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-medium text-[var(--text-ink)]">City</span>
+                    <CitySelect
+                      required
+                      value={city}
+                      onChange={setCity}
+                      placeholder="Select city"
+                      ariaLabel="City"
+                      inputClassNameOverride={fieldClassName()}
+                    />
+                  </div>
                 </div>
-              </div>
-
-              {role === "agency" ? (
+              ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label
@@ -475,7 +511,7 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
                     />
                   </div>
                 </div>
-              ) : null}
+              )}
             </>
           ) : null}
 

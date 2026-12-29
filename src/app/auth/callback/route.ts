@@ -70,19 +70,6 @@ export async function GET(request: Request) {
     }
 
     const safeNext = sanitizeNextPath(rawNext);
-    const onboarded = Boolean(profile?.dob && profile?.city);
-
-    if (!onboarded) {
-      const target = safeNext
-        ? `/onboarding?next=${encodeURIComponent(safeNext)}`
-        : "/onboarding";
-      return NextResponse.redirect(new URL(target, siteUrl));
-    }
-
-    if (safeNext) {
-      return NextResponse.redirect(new URL(safeNext, siteUrl));
-    }
-
     const { data: memberships } = await supabase
       .from("memberships")
       .select("role")
@@ -94,6 +81,21 @@ export async function GET(request: Request) {
       role = "agency";
     } else if (memberships?.some((m) => m.role === "team_leader")) {
       role = "team_leader";
+    }
+
+    const onboarded = Boolean(
+      profile?.city && (profile?.dob || role === "agency" || role === "team_leader")
+    );
+
+    if (!onboarded) {
+      const target = safeNext
+        ? `/onboarding?next=${encodeURIComponent(safeNext)}`
+        : "/onboarding";
+      return NextResponse.redirect(new URL(target, siteUrl));
+    }
+
+    if (safeNext) {
+      return NextResponse.redirect(new URL(safeNext, siteUrl));
     }
 
     return NextResponse.redirect(new URL(getHomeRouteForRole(role), siteUrl));

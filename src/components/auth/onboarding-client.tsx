@@ -41,8 +41,8 @@ export function OnboardingClient({
         body: JSON.stringify({
           role,
           name,
-          dob,
-          city,
+          dob: role === "worker" ? dob : undefined,
+          city: role === "agency" ? orgCity : city,
           orgName: role === "agency" ? orgName : undefined,
           orgCity: role === "agency" ? orgCity : undefined,
           next: nextPath,
@@ -70,7 +70,9 @@ export function OnboardingClient({
           One quick step
         </h1>
         <p className="text-xs text-[var(--text-ash)]">
-          Confirm your age (18+) and city to finish setting up.
+          {role === "worker"
+            ? "Confirm your age (18+) and city to finish setting up."
+            : "Add your agency name and city to get started."}
         </p>
       </div>
 
@@ -119,28 +121,28 @@ export function OnboardingClient({
             />
           </Field>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Date of birth" hint="18+ only">
-              <input
-                type="date"
-                required
-                value={dob}
-                onChange={(e) => setDob(e.target.value)}
-                className={inputClassName}
-              />
-            </Field>
-            <Field label="City">
-              <CitySelect
-                required
-                value={city}
-                onChange={setCity}
-                placeholder="Select city"
-                ariaLabel="City"
-              />
-            </Field>
-          </div>
-
-          {role === "agency" ? (
+          {role === "worker" ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Date of birth" hint="18+ only">
+                <input
+                  type="date"
+                  required
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className={inputClassName}
+                />
+              </Field>
+              <Field label="City">
+                <CitySelect
+                  required
+                  value={city}
+                  onChange={setCity}
+                  placeholder="Select city"
+                  ariaLabel="City"
+                />
+              </Field>
+            </div>
+          ) : (
             <>
               <Field label="Organisation name">
                 <input
@@ -161,7 +163,7 @@ export function OnboardingClient({
                 />
               </Field>
             </>
-          ) : null}
+          )}
 
           <Button type="submit" fullWidth disabled={loading} className="mt-1 py-3">
             {loading ? "Saving..." : "Finish & enter Crewor"}

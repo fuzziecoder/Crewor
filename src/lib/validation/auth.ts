@@ -71,11 +71,8 @@ export const signUpSchema = z
       .max(80, "Full name is too long")
       .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
     email: emailSchema,
-    dob: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")
-      .refine((v) => isAtLeast18(v), "You must be 18 or older to use Crewor"),
-    city: z.string().trim().min(2, "Select your city").max(60),
+    dob: z.string().trim().optional().default(""),
+    city: z.string().trim().max(60).optional().default(""),
     phone: z
       .string()
       .trim()
@@ -103,6 +100,22 @@ export const signUpSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   })
+  .refine(
+    (v) =>
+      v.role !== "worker" ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(v.dob) && isAtLeast18(v.dob)),
+    {
+      message: "You must be 18 or older to use Crewor",
+      path: ["dob"],
+    }
+  )
+  .refine(
+    (v) => v.role !== "worker" || v.city.length >= 2,
+    {
+      message: "Select your city",
+      path: ["city"],
+    }
+  )
   .refine(
     (v) => v.role !== "agency" || (v.orgName.length >= 2 && v.orgCity.length >= 2),
     {

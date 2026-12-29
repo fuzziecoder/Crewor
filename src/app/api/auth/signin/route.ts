@@ -101,7 +101,9 @@ export async function POST(request: Request) {
       role = "team_leader";
     }
 
-    const onboarded = Boolean(profile?.dob && profile?.city);
+    const onboarded = Boolean(
+      profile?.city && (profile?.dob || role === "agency" || role === "team_leader")
+    );
     const safeNext = sanitizeNextPath(parsed.data.next);
     const redirectTo = onboarded
       ? (safeNext ?? getHomeRouteForRole(role))

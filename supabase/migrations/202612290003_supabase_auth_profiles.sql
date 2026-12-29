@@ -188,7 +188,6 @@ begin
   raw_org_city := nullif(trim(coalesce(new.raw_user_meta_data ->> 'org_city', '')), '');
 
   if raw_role = 'agency'
-     and safe_dob is not null
      and safe_city is not null
      and raw_org_name is not null and char_length(raw_org_name) >= 2
      and raw_org_city is not null and char_length(raw_org_city) >= 2 then

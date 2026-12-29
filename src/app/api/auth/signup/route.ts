@@ -64,12 +64,19 @@ export async function POST(request: Request) {
 
     const normalizedPhone = parsed.data.phone ? normalizeIndianPhone(parsed.data.phone) : null;
 
+    const effectiveCity =
+      parsed.data.role === "agency"
+        ? parsed.data.city || parsed.data.orgCity
+        : parsed.data.city;
+
     const metadata: Record<string, string> = {
       full_name: parsed.data.fullName,
       role: parsed.data.role,
-      dob: parsed.data.dob,
-      city: parsed.data.city,
+      city: effectiveCity,
     };
+    if (parsed.data.role === "worker" && parsed.data.dob) {
+      metadata.dob = parsed.data.dob;
+    }
     if (normalizedPhone) metadata.phone = normalizedPhone;
     if (parsed.data.role === "agency") {
       metadata.org_name = parsed.data.orgName;

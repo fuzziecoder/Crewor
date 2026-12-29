@@ -14,14 +14,24 @@ const onboardingSchema = z
       .min(2, "Enter your name")
       .max(80)
       .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
-    dob: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date of birth")
-      .refine((v) => isAtLeast18(v), "You must be 18 or older to use Crewor"),
-    city: z.string().trim().min(2, "Enter your city").max(60),
+    dob: z.string().trim().optional().default(""),
+    city: z.string().trim().max(60).optional().default(""),
     orgName: z.string().trim().max(120).optional(),
     orgCity: z.string().trim().max(60).optional(),
     next: z.string().optional(),
+  })
+  .refine(
+    (v) =>
+      v.role !== "worker" ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(v.dob) && isAtLeast18(v.dob)),
+    {
+      message: "You must be 18 or older to use Crewor",
+      path: ["dob"],
+    }
+  )
+  .refine((v) => v.role !== "worker" || v.city.length >= 2, {
+    message: "Enter your city",
+    path: ["city"],
   })
   .refine(
     (v) => v.role !== "agency" || ((v.orgName?.length ?? 0) >= 2 && (v.orgCity?.length ?? 0) >= 2),
@@ -52,15 +62,21 @@ export async function POST(request: Request) {
       );
     }
 
+    const effectiveCity =
+      parsed.data.role === "agency"
+        ? parsed.data.city || parsed.data.orgCity || ""
+        : parsed.data.city;
+
     const { error: profileError } = await supabase
       .from("profiles")
       .upsert(
         {
           id: user.id,
           display_name: parsed.data.name,
-          dob: parsed.data.dob,
-          city: parsed.data.city,
-          age_confirmed_at: new Date().toISOString(),
+          city: effectiveCity,
+          ...(parsed.data.role === "worker" && parsed.data.dob
+            ? { dob: parsed.data.dob, age_confirmed_at: new Date().toISOString() }
+            : {}),
         },
         { onConflict: "id" }
       );
