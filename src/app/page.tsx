@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 const categories = [
   "Tech",
@@ -8,6 +9,7 @@ const categories = [
   "Promotions",
   "Concerts",
   "Sports",
+  "Community",
 ];
 
 export default function HomePage() {
@@ -21,9 +23,12 @@ export default function HomePage() {
           height={32}
           priority
         />
-        <span className="rounded-full border border-[var(--border-glass)] bg-[var(--surface-glass)] px-3 py-1 text-xs font-medium text-[var(--text-ink)] backdrop-blur-md">
-          Phase 0
-        </span>
+        <Link
+          href="/login"
+          className="rounded-full border border-[var(--border-glass)] bg-[var(--surface-glass)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] backdrop-blur-md"
+        >
+          Sign in
+        </Link>
       </header>
 
       <section className="my-8 flex flex-col gap-6">
@@ -64,35 +69,40 @@ export default function HomePage() {
 
           <div className="mt-4 flex flex-wrap gap-2">
             {categories.map((cat) => (
-              <span
+              <Link
                 key={cat}
-                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1 text-xs font-medium text-[var(--text-ink)]"
+                href={`/events?category=${cat.toLowerCase()}`}
+                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1 text-xs font-medium text-[var(--text-ink)] hover:bg-[var(--surface-bone)]"
               >
                 {cat}
-              </span>
+              </Link>
             ))}
           </div>
         </div>
       </section>
 
       <footer className="surface-crewor-glass flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between text-xs text-[var(--text-ash)]">
-          <span>Foundation ready</span>
-          <span>Aurora theme · PWA</span>
-        </div>
         <div className="grid grid-cols-2 gap-2">
-          <a
-            href="#worker"
+          <Link
+            href="/events"
             className="flex items-center justify-center rounded-full bg-[var(--surface-obsidian)] px-4 py-3 text-sm font-medium text-[var(--text-on-dark)] transition-opacity hover:opacity-90"
           >
             Find shifts
-          </a>
-          <a
-            href="#agency"
+          </Link>
+          <Link
+            href="/agency"
             className="flex items-center justify-center rounded-full border border-[var(--border-glass)] bg-[var(--surface-paper)] px-4 py-3 text-sm font-medium text-[var(--text-ink)] transition-colors hover:bg-[var(--surface-bone)]"
           >
             Post a crew
-          </a>
+          </Link>
+        </div>
+        <div className="flex items-center justify-between pt-1 text-[11px] text-[var(--text-ash)]">
+          <Link href="/leader/team" className="hover:text-[var(--text-ink)]">
+            Team Leader →
+          </Link>
+          <Link href="/admin" className="hover:text-[var(--text-ink)]">
+            Admin Console →
+          </Link>
         </div>
       </footer>
     </main>

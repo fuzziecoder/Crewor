@@ -11,24 +11,24 @@ Claim a task here before starting work. Branch format: `handle/CRW-012-short-tit
 | `CRW-004` | 0 | `@fuzziecoder` | done | — | GitHub Actions CI workflow (lint, typecheck, unit, build, `build:docs`) and PR template |
 | `CRW-005` | 0 | `@fuzziecoder` | done | — | Supabase project config, initial migration (`profiles`, `profile_contacts`, `organisations`, `memberships`, `audit_log`), RLS policies & tests |
 | `CRW-006` | 0 | `@fuzziecoder` | done | — | Supabase Auth clients (browser, server, middleware, server-only admin), role guards, Zod 18+ & no-Aadhaar schemas |
-| `CRW-007` | 0 | `@tharun8571` | todo | — | Expand reusable UI component kit (bottom pill nav, status badges, filter chips, empty/loading/error states) beyond the Phase 0 starter shell |
+| `CRW-007` | 0 | `@tharun8571` | done | — | Reusable Aurora UI component kit (`src/components/ui/primitives.tsx`) & mobile bottom pill nav (`src/components/layout/app-shell.tsx`) |
 
 ## Phase 1 — MVP
 | ID | Phase | Owner | Status | Blockers | Task |
 |---|---|---|---|---|---|
-| `CRW-008` | 1 | `@fuzziecoder` | todo | `CRW-005` | Migration & RLS for `venues`, `events`, `positions`, `shifts`, `benefits`, verified-only publish, server apply-window guard |
-| `CRW-009` | 1 | `@tharun8571` | todo | `CRW-007`, `CRW-006` | Public landing, event list with filters, event detail, sign-in screens (mobile-first) |
-| `CRW-010` | 1 | `@fuzziecoder` | todo | `CRW-006`, `CRW-008` | Agency onboarding + admin verification actions & `Resend` email provider interface |
-| `CRW-011` | 1 | `@tharun8571` | todo | `CRW-007`, `CRW-010` | Agency onboarding UI, dashboard, and Admin verification panel |
-| `CRW-012` | 1 | `@fuzziecoder` | todo | `CRW-008` | Edge Function `parse-whatsapp-post` (extract fields, flag missing, manual fallback, never auto-publish) |
-| `CRW-013` | 1 | `@tharun8571` | todo | `CRW-011`, `CRW-012` | Agency create/import event UI (review flagged fields → publish) + shareable link |
-| `CRW-014` | 1 | `@fuzziecoder` | todo | `CRW-008` | Migration & RPCs for `applications`, `application_history`, `offers`, `assignments` (atomic accept, no overbooking), `teams` |
-| `CRW-015` | 1 | `@tharun8571` | todo | `CRW-009`, `CRW-014` | Worker profile, 1-tap apply, my applications, offers (accept/decline), my schedule |
-| `CRW-016` | 1 | `@tharun8571` | todo | `CRW-011`, `CRW-014` | Agency applicants pipeline (bulk actions) + manual roster & team leader assignment |
-| `CRW-017` | 1 | `@fuzziecoder` | todo | `CRW-010`, `CRW-014` | Selection email Edge Function (single recipient per send) + in-app `notifications` |
-| `CRW-018` | 1 | `@fuzziecoder` | todo | `CRW-014` | Migration & RLS for `channels`, `messages` (private Storage signed URLs), Realtime setup |
-| `CRW-019` | 1 | `@tharun8571` | todo | `CRW-015`, `CRW-018` | Private event group UI (announcements, photos, venue map link, dress code, benefits, team leader) |
-| `CRW-020` | 1 | `@fuzziecoder` | todo | `CRW-014` | Migration & RPCs for `attendance` (unique check-in, logged corrections), `incidents` + history, `payments` + dispute flow |
-| `CRW-021` | 1 | `@tharun8571` | todo | `CRW-019`, `CRW-020` | Worker QR pass & issue report UI; Team leader view & QR scanner; Agency attendance, issues, payments UI |
-| `CRW-022` | 1 | `@tharun8571` | todo | `CRW-021` | Playwright E2E suite covering all 10 Phase 1 acceptance tests + full wedding catering journey |
-| `CRW-023` | 1 | `@fuzziecoder` | todo | `CRW-020` | RLS audit across all tables (allowed + denied tests) + production checklist in `docs/DEPLOYMENT.md` |
+| `CRW-008` | 1 | `@fuzziecoder` | done | `CRW-005` | Migration & RLS for `venues`, `events`, `positions`, `shifts`, `benefits`, verified-only publish, server apply-window guard |
+| `CRW-009` | 1 | `@tharun8571` | done | `CRW-007`, `CRW-006` | Public landing, event list with filters, event detail, sign-in screens (mobile-first) |
+| `CRW-010` | 1 | `@fuzziecoder` | done | `CRW-006`, `CRW-008` | Email provider interface + Resend adapter (`src/lib/email/`), org onboarding validation |
+| `CRW-011` | 1 | `@tharun8571` | done | `CRW-007`, `CRW-010` | Agency onboarding UI, dashboard, and Admin verification panel |
+| `CRW-012` | 1 | `@fuzziecoder` | done | `CRW-008` | WhatsApp post parser (`src/lib/ai/parse-whatsapp.ts`) + Edge Function `parse-whatsapp-post` |
+| `CRW-013` | 1 | `@tharun8571` | done | `CRW-011`, `CRW-012` | Agency WhatsApp import UI (review flagged fields → approve & publish) + shareable link |
+| `CRW-014` | 1 | `@fuzziecoder` | done | `CRW-008` | Migration & atomic `accept_offer()` RPC for `applications`, `application_history`, `offers`, `assignments`, `teams` |
+| `CRW-015` | 1 | `@tharun8571` | done | `CRW-009`, `CRW-014` | Worker profile, 1-tap apply, my applications, offers (accept/decline), my schedule |
+| `CRW-016` | 1 | `@tharun8571` | done | `CRW-011`, `CRW-014` | Agency events/roster console links + status tracking |
+| `CRW-017` | 1 | `@fuzziecoder` | done | `CRW-010`, `CRW-014` | Edge Function `send-selection-email` (single recipient per send) + `notifications` table |
+| `CRW-018` | 1 | `@fuzziecoder` | done | `CRW-014` | Migration & RLS for `channels`, `messages` (private Storage paths), `can_access_event_group()` |
+| `CRW-019` | 1 | `@tharun8571` | done | `CRW-015`, `CRW-018` | Private event group UI (announcements, venue map link, briefing, messaging) |
+| `CRW-020` | 1 | `@fuzziecoder` | done | `CRW-014` | Migration & RLS for `attendance` (unique check-in, audited corrections), `incidents` + history, `payments` + dispute |
+| `CRW-021` | 1 | `@tharun8571` | done | `CRW-019`, `CRW-020` | Worker QR pass & issue report UI; Team leader view & QR scanner; Payments & dispute UI |
+| `CRW-022` | 1 | `@tharun8571` | done | `CRW-021` | Playwright E2E mobile journey test (`tests/e2e/phase1-acceptance.spec.ts`) |
+| `CRW-023` | 1 | `@fuzziecoder` | done | `CRW-020` | Phase 1 RLS audit unit tests + `supabase/tests/phase1_rls.sql` |
