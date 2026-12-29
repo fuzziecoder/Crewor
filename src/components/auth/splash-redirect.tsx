@@ -8,10 +8,19 @@ export function SplashRedirect({ to }: { to: string }) {
   const router = useRouter();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    router.prefetch(to);
+    const softTimer = setTimeout(() => {
       router.replace(to);
-    }, 650);
-    return () => clearTimeout(timer);
+    }, 550);
+    const hardTimer = setTimeout(() => {
+      if (typeof window !== "undefined" && window.location.pathname === "/") {
+        window.location.replace(to);
+      }
+    }, 1100);
+    return () => {
+      clearTimeout(softTimer);
+      clearTimeout(hardTimer);
+    };
   }, [router, to]);
 
   return (
