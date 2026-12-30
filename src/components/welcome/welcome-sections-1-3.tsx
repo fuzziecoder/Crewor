@@ -376,15 +376,6 @@ export function WelcomeSections1To3() {
             </div>
           </div>
         </div>
-
-        <a
-          href="#about"
-          aria-label="Scroll to about section"
-          className="hero-float mt-10 inline-flex w-fit items-center gap-2 font-mono text-[11px] tracking-widest text-white/60 uppercase hover:text-white"
-        >
-          <span>Scroll</span>
-          <span className="inline-block animate-bounce">↓</span>
-        </a>
       </section>
 
       {/* SECTION 3: ABOUT (Rounded white section with large B&W visual, statement & interactive role cards) */}
