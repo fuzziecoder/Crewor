@@ -173,8 +173,8 @@ export default function HomePage() {
         </Link>
       </div>
 
-      {/* Swiggy-style category switcher tabs: All, Paid, Unpaid, NGO, For Cause */}
-      <div className="flex gap-2 overflow-x-auto border-b border-[var(--border-hairline)] pt-2 pb-0">
+      {/* Swiggy-style category switcher tabs: compact on both mobile and desktop */}
+      <div className="flex w-fit max-w-full gap-1.5 overflow-x-auto border-b border-[var(--border-hairline)] pt-1 pb-0">
         {SWIGGY_TABS.map((tab) => {
           const active = activeTab === tab.value;
           return (
@@ -182,7 +182,7 @@ export default function HomePage() {
               key={tab.value}
               type="button"
               onClick={() => setActiveTab(tab.value)}
-              className={`relative flex min-w-[78px] flex-1 flex-col items-center justify-center gap-1 rounded-t-[22px] border border-b-0 px-3 pt-3 pb-2.5 transition ${
+              className={`relative flex w-[76px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-t-[18px] border border-b-0 px-2 pt-2.5 pb-2 transition ${
                 active
                   ? "border-[var(--surface-obsidian)] bg-[var(--surface-paper)] text-[var(--text-ink)]"
                   : "border-[var(--border-hairline)] bg-[var(--surface-bone)]/70 text-[var(--text-ash)] hover:bg-[var(--surface-paper)]"
@@ -191,12 +191,12 @@ export default function HomePage() {
               <div className="relative flex items-center justify-center">
                 <TabIcon icon={tab.icon} active={active} />
                 {tab.badge ? (
-                  <span className="absolute -bottom-2 rounded-full bg-[var(--surface-obsidian)] px-1.5 py-[1px] text-[9px] font-semibold whitespace-nowrap text-[var(--accent-volt)]">
+                  <span className="absolute -bottom-1.5 rounded-full bg-[var(--surface-obsidian)] px-1.5 py-[1px] text-[8px] font-semibold whitespace-nowrap text-[var(--accent-volt)]">
                     {tab.badge}
                   </span>
                 ) : null}
               </div>
-              <span className={`mt-1 text-xs whitespace-nowrap ${active ? "font-semibold" : "font-medium"}`}>
+              <span className={`mt-1 text-[11px] whitespace-nowrap ${active ? "font-semibold" : "font-medium"}`}>
                 {tab.label}
               </span>
             </button>
