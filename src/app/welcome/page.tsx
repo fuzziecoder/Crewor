@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function WelcomePage() {
   return (
-    <div className="overflow-x-clip bg-white">
+    <div className="bg-crewor-app overflow-x-clip">
       <WelcomeSections1To3 />
       <WelcomeSections4To9 />
       <WelcomeSections10To13 />

@@ -69,25 +69,25 @@ const STACKED_REASONS = [
     num: "01",
     title: "Free to apply. Always.",
     body: "Workers never pay registration or application fees to access verified shifts.",
-    cls: "bg-[#0A0A0A] text-white",
+    cls: "bg-[#1A1E1F] text-white",
   },
   {
     num: "02",
     title: "Phone privacy built in.",
     body: "Phone numbers stay hidden until a worker is selected and explicitly consents.",
-    cls: "bg-[#A3EA75] text-[#0A0A0A]",
+    cls: "bg-[#DCFCE7] text-[#1A1E1F]",
   },
   {
     num: "03",
     title: "No double bookings.",
     body: "Atomic database transactions lock seats so roles can never be overbooked.",
-    cls: "bg-[#EDEDED] text-[#0A0A0A]",
+    cls: "bg-[#EEF0F2] text-[#1A1E1F]",
   },
   {
     num: "04",
     title: "18+ & zero Aadhaar.",
     body: "Age-gated onboarding with zero Aadhaar collection or document copies stored.",
-    cls: "border border-[#0A0A0A]/12 bg-white text-[#0A0A0A]",
+    cls: "border border-[#1A1E1F]/12 bg-white text-[#1A1E1F]",
   },
 ];
 
@@ -170,28 +170,32 @@ export function WelcomeSections4To9() {
 
   return (
     <div ref={scopeRef} className="space-y-0">
-      {/* SECTION 4: BIG STATEMENT (Dark rounded band inspired by reference #4) */}
-      <section className="statement-section bg-[#0A0A0A] px-4 py-20 text-white lg:px-8 lg:py-28">
-        <div className="mx-auto max-w-5xl text-center">
-          <p className="mb-5 font-mono text-[11px] tracking-[0.2em] text-white/55 uppercase">
+      {/* SECTION 4: BIG STATEMENT (Obsidian contrast band with soft Aurora edge glow) */}
+      <section className="statement-section relative mx-auto my-6 max-w-6xl overflow-hidden rounded-[32px] bg-[var(--surface-obsidian)] px-4 py-20 text-white lg:px-8 lg:py-24">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-24 -left-16 h-64 w-64 rounded-full bg-[var(--aurora-pink)]/22 blur-[90px]" />
+          <div className="absolute -right-16 -bottom-24 h-72 w-72 rounded-full bg-[var(--aurora-mint)]/22 blur-[90px]" />
+        </div>
+        <div className="relative mx-auto max-w-5xl text-center">
+          <p className="mb-5 font-mono text-[11px] tracking-[0.2em] text-[var(--accent-volt)] uppercase">
             02 / Simple Flow
           </p>
           <h2 className="font-display text-3xl leading-[1.2] font-medium tracking-[-0.025em] sm:text-5xl lg:text-6xl">
             Turn your{" "}
-            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full bg-[linear-gradient(135deg,#333,#A3EA75)] align-middle sm:h-12 sm:w-28" />{" "}
+            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full bg-[var(--accent-volt)] align-middle sm:h-12 sm:w-28" />{" "}
             spare shifts into{" "}
-            <span className="text-[#A3EA75]">tracked pay</span> — in{" "}
-            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full bg-[linear-gradient(135deg,#EDEDED,#444)] align-middle sm:h-12 sm:w-28" />{" "}
+            <span className="text-[var(--accent-volt)]">tracked pay</span> — in{" "}
+            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full border border-white/25 bg-white/15 align-middle backdrop-blur-md sm:h-12 sm:w-28" />{" "}
             three simple steps
           </h2>
         </div>
       </section>
 
       {/* SECTION 5: TWO PATHS (White primary surface, cards slide from opposite sides) */}
-      <section className="paths-section bg-white px-4 py-16 text-[#0A0A0A] lg:px-8 lg:py-24">
+      <section className="paths-section bg-white px-4 py-16 text-[#1A1E1F] lg:px-8 lg:py-24">
         <div className="mx-auto max-w-6xl space-y-10">
           <div className="mx-auto max-w-2xl space-y-2 text-center">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
               03 / Two Paths
             </p>
             <h2 className="font-display text-3xl font-medium tracking-[-0.025em] sm:text-5xl">
@@ -200,26 +204,26 @@ export function WelcomeSections4To9() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="path-left flex flex-col justify-between rounded-[28px] bg-[#EDEDED] p-7 lg:min-h-[320px]">
+            <div className="path-left flex flex-col justify-between rounded-[28px] bg-[#EEF0F2] p-7 lg:min-h-[320px]">
               <span className="w-fit rounded-full bg-white px-3 py-1 font-mono text-[10px] tracking-widest uppercase">
                 For Workers
               </span>
               <div className="mt-10 space-y-3">
                 <h3 className="font-display text-3xl font-medium">Find shifts free</h3>
-                <p className="max-w-sm text-sm text-[#0A0A0A]/70">
+                <p className="max-w-sm text-sm text-[#1A1E1F]/70">
                   Browse verified roles, accept offers before a seat locks, join private event groups, and track payout status.
                 </p>
                 <Link
-                  href="/login"
-                  className="inline-flex rounded-full bg-[#0A0A0A] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
+                  href="/signup"
+                  className="inline-flex rounded-full bg-[#1A1E1F] px-5 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
                 >
                   Start finding work →
                 </Link>
               </div>
             </div>
 
-            <div className="path-right flex flex-col justify-between rounded-[28px] bg-[#0A0A0A] p-7 text-white lg:min-h-[320px]">
-              <span className="w-fit rounded-full bg-[#A3EA75] px-3 py-1 font-mono text-[10px] font-semibold tracking-widest text-[#0A0A0A] uppercase">
+            <div className="path-right flex flex-col justify-between rounded-[28px] bg-[#1A1E1F] p-7 text-white lg:min-h-[320px]">
+              <span className="w-fit rounded-full bg-[#DCFCE7] px-3 py-1 font-mono text-[10px] font-semibold tracking-widest text-[#1A1E1F] uppercase">
                 For Agencies
               </span>
               <div className="mt-10 space-y-3">
@@ -228,8 +232,8 @@ export function WelcomeSections4To9() {
                   Paste WhatsApp requirements, review missing fields, publish once verified, scan QR check-ins, and track payments.
                 </p>
                 <Link
-                  href="/login"
-                  className="inline-flex rounded-full bg-[#A3EA75] px-5 py-2.5 text-xs font-semibold text-[#0A0A0A] transition hover:brightness-95"
+                  href="/signup"
+                  className="inline-flex rounded-full bg-[#DCFCE7] px-5 py-2.5 text-xs font-semibold text-[#1A1E1F] transition hover:brightness-95"
                 >
                   Hire a crew →
                 </Link>
@@ -240,11 +244,11 @@ export function WelcomeSections4To9() {
       </section>
 
       {/* SECTION 6: HOW IT WORKS (Desktop pinned 3-step phone mockup; Mobile swipe cards) */}
-      <section className="how-pin-section bg-[#F5F6F7] px-4 py-16 text-[#0A0A0A] lg:px-8 lg:py-24">
+      <section className="how-pin-section bg-[#F5F6F7] px-4 py-16 text-[#1A1E1F] lg:px-8 lg:py-24">
         <div className="mx-auto max-w-6xl">
           <div className="mb-8 flex items-end justify-between">
             <div>
-              <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
                 04 / How It Works
               </p>
               <h2 className="font-display mt-2 text-3xl font-medium sm:text-4xl">
@@ -268,21 +272,21 @@ export function WelcomeSections4To9() {
                     onClick={() => setActiveStep(i)}
                     className={`w-full rounded-[22px] border p-5 text-left transition ${
                       isActive
-                        ? "border-[#0A0A0A] bg-white"
-                        : "border-[#0A0A0A]/10 bg-white/60 hover:bg-white"
+                        ? "border-[#1A1E1F] bg-white"
+                        : "border-[#1A1E1F]/10 bg-white/60 hover:bg-white"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-semibold">{step.num}</span>
                       {isActive ? (
-                        <span className="h-2 w-2 rounded-full bg-[#A3EA75]" />
+                        <span className="h-2 w-2 rounded-full bg-[#DCFCE7]" />
                       ) : null}
                     </div>
                     <h3 className="font-display mt-2 text-xl font-medium">{step.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#0A0A0A]/70">{step.body}</p>
-                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[#EDEDED]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#1A1E1F]/70">{step.body}</p>
+                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-[#EEF0F2]">
                       <div
-                        className={`h-full rounded-full bg-[#0A0A0A] transition-all duration-300 ${
+                        className={`h-full rounded-full bg-[#1A1E1F] transition-all duration-300 ${
                           isActive ? "w-full" : i < activeStep ? "w-full opacity-40" : "w-0"
                         }`}
                       />
@@ -294,11 +298,11 @@ export function WelcomeSections4To9() {
 
             {/* Phone mockup */}
             <div className="flex justify-center lg:col-span-6">
-              <div className="w-[270px] rounded-[40px] border-[6px] border-[#0A0A0A] bg-white p-4">
-                <div className="mx-auto mb-5 h-5 w-24 rounded-full bg-[#0A0A0A]" />
-                <div className="flex h-[320px] flex-col justify-between rounded-[24px] bg-[#0A0A0A] p-5 text-white">
+              <div className="w-[270px] rounded-[40px] border-[6px] border-[#1A1E1F] bg-white p-4">
+                <div className="mx-auto mb-5 h-5 w-24 rounded-full bg-[#1A1E1F]" />
+                <div className="flex h-[320px] flex-col justify-between rounded-[24px] bg-[#1A1E1F] p-5 text-white">
                   <div className="flex items-center justify-between font-mono text-[10px]">
-                    <span className="text-[#A3EA75]">{HOW_STEPS[activeStep]?.screenLabel}</span>
+                    <span className="text-[#DCFCE7]">{HOW_STEPS[activeStep]?.screenLabel}</span>
                     <span>{HOW_STEPS[activeStep]?.num}/03</span>
                   </div>
                   <div className="space-y-2">
@@ -307,7 +311,7 @@ export function WelcomeSections4To9() {
                     </h4>
                     <p className="text-xs text-white/75">{HOW_STEPS[activeStep]?.screenLine}</p>
                   </div>
-                  <div className="rounded-full bg-[#A3EA75] py-2.5 text-center text-xs font-semibold text-[#0A0A0A]">
+                  <div className="rounded-full bg-[#DCFCE7] py-2.5 text-center text-xs font-semibold text-[#1A1E1F]">
                     Crewor App
                   </div>
                 </div>
@@ -318,27 +322,27 @@ export function WelcomeSections4To9() {
       </section>
 
       {/* SECTION 7: CREW ROUTE (MotionPath SVG dot from Apply -> Paid) */}
-      <section className="crew-route-section bg-white px-4 py-14 text-[#0A0A0A] lg:px-8">
+      <section className="crew-route-section bg-white px-4 py-14 text-[#1A1E1F] lg:px-8">
         <div className="mx-auto max-w-5xl space-y-4">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
               05 / Crew Route
             </p>
-            <span className="font-mono text-[11px] text-[#0A0A0A]/60">Apply → Paid</span>
+            <span className="font-mono text-[11px] text-[#1A1E1F]/60">Apply → Paid</span>
           </div>
           <div className="relative">
             <svg viewBox="0 0 900 120" className="w-full overflow-visible" fill="none">
               <path
                 className="crew-route-path"
                 d="M 20 80 C 210 10, 360 110, 560 40 C 700 -5, 810 85, 880 55"
-                stroke="#0A0A0A"
+                stroke="#1A1E1F"
                 strokeWidth="2"
                 strokeDasharray="6 6"
                 strokeOpacity="0.28"
               />
-              <circle className="crew-route-dot" cx="20" cy="80" r="10" fill="#A3EA75" stroke="#0A0A0A" strokeWidth="2.5" />
+              <circle className="crew-route-dot" cx="20" cy="80" r="10" fill="#DCFCE7" stroke="#1A1E1F" strokeWidth="2.5" />
             </svg>
-            <div className="mt-2 flex justify-between font-mono text-[11px] font-medium text-[#0A0A0A]/75">
+            <div className="mt-2 flex justify-between font-mono text-[11px] font-medium text-[#1A1E1F]/75">
               <span>Apply</span>
               <span>Confirmed</span>
               <span>Checked in</span>
@@ -349,11 +353,11 @@ export function WelcomeSections4To9() {
       </section>
 
       {/* SECTION 8: FEATURES SLIDER (Swiper with arrows, drag & 01/05 counter) */}
-      <section className="bg-white px-4 py-16 text-[#0A0A0A] lg:px-8">
+      <section className="bg-white px-4 py-16 text-[#1A1E1F] lg:px-8">
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
                 06 / Features
               </p>
               <h2 className="font-display mt-2 text-3xl font-medium sm:text-4xl">
@@ -366,14 +370,14 @@ export function WelcomeSections4To9() {
               </span>
               <button
                 type="button"
-                className="feat-prev flex h-9 w-9 items-center justify-center rounded-full border border-[#0A0A0A]/20 text-sm hover:bg-[#0A0A0A] hover:text-white"
+                className="feat-prev flex h-9 w-9 items-center justify-center rounded-full border border-[#1A1E1F]/20 text-sm hover:bg-[#1A1E1F] hover:text-white"
                 aria-label="Previous feature"
               >
                 ←
               </button>
               <button
                 type="button"
-                className="feat-next flex h-9 w-9 items-center justify-center rounded-full border border-[#0A0A0A]/20 text-sm hover:bg-[#0A0A0A] hover:text-white"
+                className="feat-next flex h-9 w-9 items-center justify-center rounded-full border border-[#1A1E1F]/20 text-sm hover:bg-[#1A1E1F] hover:text-white"
                 aria-label="Next feature"
               >
                 →
@@ -394,13 +398,13 @@ export function WelcomeSections4To9() {
           >
             {FEATURES.map((feat) => (
               <SwiperSlide key={feat.num}>
-                <div className="flex h-52 flex-col justify-between rounded-[24px] border border-[#0A0A0A]/10 bg-[#EDEDED] p-6">
-                  <span className="font-mono text-xs font-semibold text-[#0A0A0A]/55">
+                <div className="flex h-52 flex-col justify-between rounded-[24px] border border-[#1A1E1F]/10 bg-[#EEF0F2] p-6">
+                  <span className="font-mono text-xs font-semibold text-[#1A1E1F]/55">
                     {feat.num}
                   </span>
                   <div className="space-y-2">
                     <h3 className="font-display text-xl font-medium">{feat.title}</h3>
-                    <p className="text-xs leading-relaxed text-[#0A0A0A]/75">{feat.body}</p>
+                    <p className="text-xs leading-relaxed text-[#1A1E1F]/75">{feat.body}</p>
                   </div>
                 </div>
               </SwiperSlide>
@@ -410,10 +414,10 @@ export function WelcomeSections4To9() {
       </section>
 
       {/* SECTION 9: WHY CREWOR (Sticky overlapping stacked cards) */}
-      <section className="bg-white px-4 py-16 text-[#0A0A0A] lg:px-8 lg:py-24">
+      <section className="bg-white px-4 py-16 text-[#1A1E1F] lg:px-8 lg:py-24">
         <div className="mx-auto max-w-4xl space-y-6">
           <div className="space-y-2 text-center">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
               07 / Why Crewor
             </p>
             <h2 className="font-display text-3xl font-medium sm:text-5xl">

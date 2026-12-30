@@ -84,15 +84,15 @@ export function WelcomeSections10To13() {
   return (
     <div className="space-y-0">
       {/* SECTION 10: CATEGORIES AUTO MARQUEE */}
-      <section className="overflow-hidden border-y border-[#0A0A0A]/10 bg-[#F5F6F7] py-10 text-[#0A0A0A]">
+      <section className="overflow-hidden border-y border-[#1A1E1F]/10 bg-[#F5F6F7] py-10 text-[#1A1E1F]">
         <div className="mx-auto mb-4 flex max-w-6xl items-center justify-between px-4 lg:px-8">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+          <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
             08 / Categories
           </p>
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="rounded-full border border-[#0A0A0A]/20 bg-white px-3 py-1 font-mono text-[11px]"
+            className="rounded-full border border-[#1A1E1F]/20 bg-white px-3 py-1 font-mono text-[11px]"
           >
             {paused ? "Play" : "Pause"}
           </button>
@@ -109,7 +109,7 @@ export function WelcomeSections10To13() {
           {[...MARQUEE_CATEGORIES, ...MARQUEE_CATEGORIES].map((cat, idx) => (
             <span
               key={`${cat}-${idx}`}
-              className="rounded-full border border-[#0A0A0A]/12 bg-white px-6 py-3 font-display text-lg font-medium whitespace-nowrap"
+              className="rounded-full border border-[#1A1E1F]/12 bg-white px-6 py-3 font-display text-lg font-medium whitespace-nowrap"
             >
               {cat}
             </span>
@@ -128,10 +128,10 @@ export function WelcomeSections10To13() {
       </section>
 
       {/* SECTION 11: EARNINGS ESTIMATOR */}
-      <section className="bg-white px-4 py-16 text-[#0A0A0A] lg:px-8 lg:py-24">
-        <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-8 rounded-[32px] bg-[#EDEDED] p-6 sm:p-10 md:grid-cols-2">
+      <section className="bg-white px-4 py-16 text-[#1A1E1F] lg:px-8 lg:py-24">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-8 rounded-[32px] bg-[#EEF0F2] p-6 sm:p-10 md:grid-cols-2">
           <div className="space-y-5">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
               09 / Earnings Estimator
             </p>
             <h2 className="font-display text-3xl font-medium">Estimate monthly shift pay</h2>
@@ -148,7 +148,7 @@ export function WelcomeSections10To13() {
                 step={100}
                 value={dayRate}
                 onChange={(e) => setDayRate(Number(e.target.value))}
-                className="w-full accent-[#0A0A0A]"
+                className="w-full accent-[#1A1E1F]"
               />
             </label>
 
@@ -164,13 +164,13 @@ export function WelcomeSections10To13() {
                 step={1}
                 value={shifts}
                 onChange={(e) => setShifts(Number(e.target.value))}
-                className="w-full accent-[#0A0A0A]"
+                className="w-full accent-[#1A1E1F]"
               />
             </label>
           </div>
 
-          <div className="flex flex-col justify-between rounded-[24px] bg-[#0A0A0A] p-7 text-white">
-            <p className="font-mono text-[11px] tracking-widest text-[#A3EA75] uppercase">
+          <div className="flex flex-col justify-between rounded-[24px] bg-[#1A1E1F] p-7 text-white">
+            <p className="font-mono text-[11px] tracking-widest text-[#DCFCE7] uppercase">
               Estimated total / month
             </p>
             <p className="font-display my-4 text-5xl font-medium tracking-tight">
@@ -184,22 +184,22 @@ export function WelcomeSections10To13() {
       </section>
 
       {/* SECTION 12: FAQ ACCORDION (Workers / Agencies tabs, inspired by reference #5) */}
-      <section className="bg-white px-4 py-16 text-[#0A0A0A] lg:px-8 lg:py-24">
+      <section className="bg-white px-4 py-16 text-[#1A1E1F] lg:px-8 lg:py-24">
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-3 lg:col-span-5">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
               10 / FAQ
             </p>
             <h2 className="font-display text-4xl leading-tight font-medium">
               What would you like to know?
             </h2>
-            <p className="text-sm text-[#0A0A0A]/65">
+            <p className="text-sm text-[#1A1E1F]/65">
               Key details for event workers and agencies using Crewor.
             </p>
           </div>
 
           <div className="space-y-4 lg:col-span-7">
-            <div className="inline-flex rounded-full bg-[#EDEDED] p-1">
+            <div className="inline-flex rounded-full bg-[#EEF0F2] p-1">
               <button
                 type="button"
                 onClick={() => {
@@ -207,7 +207,7 @@ export function WelcomeSections10To13() {
                   setOpenFaq(0);
                 }}
                 className={`rounded-full px-5 py-2 text-xs font-medium transition ${
-                  faqTab === "workers" ? "bg-[#0A0A0A] text-white" : "text-[#0A0A0A]/75"
+                  faqTab === "workers" ? "bg-[#1A1E1F] text-white" : "text-[#1A1E1F]/75"
                 }`}
               >
                 Workers
@@ -219,7 +219,7 @@ export function WelcomeSections10To13() {
                   setOpenFaq(0);
                 }}
                 className={`rounded-full px-5 py-2 text-xs font-medium transition ${
-                  faqTab === "agencies" ? "bg-[#0A0A0A] text-white" : "text-[#0A0A0A]/75"
+                  faqTab === "agencies" ? "bg-[#1A1E1F] text-white" : "text-[#1A1E1F]/75"
                 }`}
               >
                 Agencies
@@ -232,7 +232,7 @@ export function WelcomeSections10To13() {
                 return (
                   <div
                     key={item.q}
-                    className="rounded-[20px] border border-[#0A0A0A]/8 bg-[#F5F6F7] px-5 py-4"
+                    className="rounded-[20px] border border-[#1A1E1F]/8 bg-[#F5F6F7] px-5 py-4"
                   >
                     <button
                       type="button"
@@ -249,7 +249,7 @@ export function WelcomeSections10To13() {
                       </span>
                     </button>
                     {open ? (
-                      <p className="mt-2 text-xs leading-relaxed text-[#0A0A0A]/70">{item.a}</p>
+                      <p className="mt-2 text-xs leading-relaxed text-[#1A1E1F]/70">{item.a}</p>
                     ) : null}
                   </div>
                 );
@@ -260,11 +260,11 @@ export function WelcomeSections10To13() {
       </section>
 
       {/* SECTION 13A: BLOG PREVIEW */}
-      <section className="bg-white px-4 py-14 text-[#0A0A0A] lg:px-8">
+      <section className="bg-white px-4 py-14 text-[#1A1E1F] lg:px-8">
         <div className="mx-auto max-w-6xl space-y-6">
           <div className="flex items-end justify-between">
             <div>
-              <p className="font-mono text-[11px] tracking-[0.2em] text-[#0A0A0A]/55 uppercase">
+              <p className="font-mono text-[11px] tracking-[0.2em] text-[#1A1E1F]/55 uppercase">
                 11 / Guides &amp; Updates
               </p>
               <h2 className="font-display mt-2 text-3xl font-medium">From the Crewor blog</h2>
@@ -279,14 +279,14 @@ export function WelcomeSections10To13() {
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
-                className="flex flex-col justify-between rounded-[24px] border border-[#0A0A0A]/10 bg-[#F5F6F7] p-6 transition hover:border-[#0A0A0A]"
+                className="flex flex-col justify-between rounded-[24px] border border-[#1A1E1F]/10 bg-[#F5F6F7] p-6 transition hover:border-[#1A1E1F]"
               >
                 <div className="space-y-2">
-                  <p className="font-mono text-[10px] tracking-widest text-[#0A0A0A]/55 uppercase">
+                  <p className="font-mono text-[10px] tracking-widest text-[#1A1E1F]/55 uppercase">
                     {post.date} · {post.tag}
                   </p>
                   <h3 className="font-display text-lg font-medium leading-snug">{post.title}</h3>
-                  <p className="text-xs leading-relaxed text-[#0A0A0A]/70">{post.excerpt}</p>
+                  <p className="text-xs leading-relaxed text-[#1A1E1F]/70">{post.excerpt}</p>
                 </div>
                 <span className="mt-5 text-xs font-semibold">Read guide →</span>
               </Link>
@@ -295,28 +295,33 @@ export function WelcomeSections10To13() {
         </div>
       </section>
 
-      {/* SECTION 13B: DARK GRADIENT CTA PANEL */}
-      <section className="bg-white px-4 pt-6 pb-8 lg:px-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-5 rounded-[36px] bg-[radial-gradient(circle_at_50%_0%,#3B4635_0%,#0A0A0A_58%)] px-6 py-20 text-center text-white">
-          <p className="font-mono text-[11px] tracking-[0.2em] text-[#A3EA75] uppercase">
+      {/* SECTION 13B: OBSIDIAN CTA PANEL WITH AMBIENT AURORA HALO */}
+      <section className="bg-[var(--surface-canvas)] px-4 pt-6 pb-8 lg:px-8">
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 overflow-hidden rounded-[36px] bg-[var(--surface-obsidian)] px-6 py-20 text-center text-white">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -top-20 left-1/4 h-64 w-64 rounded-full bg-[var(--aurora-mint)]/25 blur-[95px]" />
+            <div className="absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-[var(--aurora-lime)]/20 blur-[95px]" />
+            <div className="absolute top-8 -right-12 h-52 w-52 rounded-full bg-[var(--aurora-pink)]/20 blur-[90px]" />
+          </div>
+          <p className="relative rounded-full border border-white/15 bg-white/10 px-3.5 py-1 font-mono text-[11px] font-medium tracking-[0.16em] text-[var(--accent-volt)] uppercase backdrop-blur-md">
             12 / Get Started
           </p>
-          <h2 className="font-display max-w-xl text-4xl font-medium tracking-tight sm:text-5xl">
+          <h2 className="font-display relative max-w-xl text-4xl font-medium tracking-tight sm:text-5xl">
             Ready to find your crew?
           </h2>
-          <p className="max-w-md text-sm text-white/70">
+          <p className="relative max-w-md text-sm text-white/70">
             Free for workers. Verified agencies only. Built for mobile-first event staffing across India.
           </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="relative flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              href="/login"
-              className="rounded-full bg-[#A3EA75] px-7 py-3.5 text-sm font-semibold text-[#0A0A0A] transition hover:brightness-95"
+              href="/signup"
+              className="rounded-full bg-[var(--accent-volt)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-obsidian)] transition hover:brightness-95"
             >
               Find work
             </Link>
             <Link
-              href="/login"
-              className="rounded-full border border-white/25 px-7 py-3.5 text-sm font-medium text-white transition hover:bg-white/10"
+              href="/signup"
+              className="rounded-full border border-white/25 bg-white/10 px-7 py-3.5 text-sm font-medium text-white backdrop-blur-md transition hover:bg-white/20"
             >
               Hire crew
             </Link>
@@ -325,12 +330,12 @@ export function WelcomeSections10To13() {
       </section>
 
       {/* SECTION 13C: ROUNDED WHITE FOOTER WITH LARGE FADED WORDMARK */}
-      <footer className="bg-[#EDEDED] px-4 pt-10 pb-8 text-[#0A0A0A] lg:px-8">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-[32px] border border-[#0A0A0A]/8 bg-white px-6 pt-10 pb-4 sm:px-10">
+      <footer className="bg-[#EEF0F2] px-4 pt-10 pb-8 text-[#1A1E1F] lg:px-8">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-[32px] border border-[#1A1E1F]/8 bg-white px-6 pt-10 pb-4 sm:px-10">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
             <div className="space-y-3 md:col-span-5">
               <Image src="/brand/crewor-wordmark-dark.svg" alt="Crewor" width={136} height={28} />
-              <p className="max-w-xs text-xs leading-relaxed text-[#0A0A0A]/65">
+              <p className="max-w-xs text-xs leading-relaxed text-[#1A1E1F]/65">
                 Mobile-first event staffing platform replacing messy WhatsApp groups with clear shifts, attendance, and pay tracking.
               </p>
             </div>
@@ -338,23 +343,23 @@ export function WelcomeSections10To13() {
             <div className="grid grid-cols-3 gap-6 text-xs md:col-span-7">
               <div className="space-y-2">
                 <p className="font-semibold">Product</p>
-                <div className="flex flex-col gap-1.5 text-[#0A0A0A]/70">
-                  <Link href="/login">Find work</Link>
-                  <Link href="/login">Hire crew</Link>
+                <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
+                  <Link href="/signup">Find work</Link>
+                  <Link href="/signup">Hire crew</Link>
                   <Link href="/blog">Blog</Link>
                 </div>
               </div>
               <div className="space-y-2">
                 <p className="font-semibold">Company</p>
-                <div className="flex flex-col gap-1.5 text-[#0A0A0A]/70">
+                <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
                   <Link href="#about">About</Link>
                   <Link href="#roles">Roles</Link>
-                  <Link href="/login">Sign in</Link>
+                  <Link href="/signin">Sign in</Link>
                 </div>
               </div>
               <div className="space-y-2">
                 <p className="font-semibold">Legal</p>
-                <div className="flex flex-col gap-1.5 text-[#0A0A0A]/70">
+                <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
                   <Link href="/welcome">Privacy</Link>
                   <Link href="/welcome">Terms</Link>
                   <Link href="/welcome">18+ Policy</Link>
@@ -363,14 +368,14 @@ export function WelcomeSections10To13() {
             </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#0A0A0A]/8 pt-5 text-[11px] text-[#0A0A0A]/55">
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#1A1E1F]/8 pt-5 text-[11px] text-[#1A1E1F]/55">
             <span>© 2026 Crewor. All rights reserved.</span>
             <span>Built for India&apos;s event crews</span>
           </div>
 
           <p
             aria-hidden="true"
-            className="font-display pointer-events-none mt-2 select-none text-center text-[20vw] leading-[0.82] font-semibold tracking-[-0.05em] text-[#0A0A0A]/[0.045] sm:text-[130px] lg:text-[180px]"
+            className="font-display pointer-events-none mt-2 select-none text-center text-[20vw] leading-[0.82] font-semibold tracking-[-0.05em] text-[#1A1E1F]/[0.045] sm:text-[130px] lg:text-[180px]"
           >
             Crewor
           </p>
