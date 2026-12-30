@@ -317,7 +317,7 @@ export function WelcomeSections10To13() {
               href="/signup"
               className="rounded-full bg-[var(--accent-volt)] px-7 py-3.5 text-sm font-semibold text-[var(--surface-obsidian)] transition hover:brightness-95"
             >
-              Find work
+              Volunteer
             </Link>
             <Link
               href="/signup"

@@ -53,7 +53,13 @@ const ROLE_CARDS: RoleCard[] = [
   },
 ];
 
-const HERO_CHIPS = ["Weddings", "Tech Summits", "Concerts", "Corporate", "Promotions"];
+const HERO_CHIPS = [
+  { label: "Weddings", cls: "bg-[#FCE7F3] text-[#111315] border-[#F9A8D4]/50", delay: "0s" },
+  { label: "Tech Summits", cls: "bg-[#E0E7FF] text-[#111315] border-[#A5B4FC]/50", delay: "0.4s" },
+  { label: "Concerts", cls: "bg-[#DCFCE7] text-[#111315] border-[#86EFAC]/60", delay: "0.8s" },
+  { label: "Corporate", cls: "bg-[#FEF3C7] text-[#111315] border-[#FCD34D]/55", delay: "1.2s" },
+  { label: "Promotions", cls: "bg-[#E0F2FE] text-[#111315] border-[#7DD3FC]/55", delay: "1.6s" },
+];
 
 export function WelcomeSections1To3() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -192,7 +198,7 @@ export function WelcomeSections1To3() {
               {activeNav === "workers" ? (
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-mint)]" />
               ) : null}
-              Find work
+              Volunteer
             </Link>
             <Link
               href="#roles"
@@ -249,7 +255,7 @@ export function WelcomeSections1To3() {
         {mobileMenuOpen ? (
           <div className="flex flex-col gap-3 border-t border-[var(--border-hairline)] bg-[var(--surface-paper)] px-4 py-4 text-sm text-[var(--text-ink)] md:hidden">
             <Link href="#about" onClick={() => setMobileMenuOpen(false)}>
-              Find work
+              Volunteer
             </Link>
             <Link href="#roles" onClick={() => setMobileMenuOpen(false)}>
               Hire crew
@@ -275,16 +281,16 @@ export function WelcomeSections1To3() {
         ) : null}
       </header>
 
-      {/* SECTION 2: HERO (Editorial canvas + ambient Aurora glow + 3-card Bento product showcase) */}
-      <section className="hero-section relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-center overflow-x-clip px-4 pt-24 pb-16 lg:px-8 lg:pt-28">
-        {/* Soft ambient Aurora orbs behind the hero (distinct from the boxed login panel) */}
+      {/* SECTION 2: HERO (Full edge-to-edge width + ambient Aurora glow + floating pastel chips + 3-card Bento preview) */}
+      <section className="hero-section relative flex min-h-dvh w-full flex-col justify-center overflow-x-clip px-4 pt-24 pb-16 sm:px-6 lg:px-10 lg:pt-28">
+        {/* Soft ambient Aurora orbs spanning full viewport width (zero side gaps) */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-24 -left-24 h-[420px] w-[420px] rounded-full bg-[var(--aurora-pink)]/45 blur-[100px]" />
-          <div className="absolute top-12 -right-24 h-[380px] w-[380px] rounded-full bg-[var(--aurora-mint)]/35 blur-[110px]" />
-          <div className="absolute bottom-8 left-1/3 h-[300px] w-[360px] rounded-full bg-[var(--aurora-lime)]/35 blur-[110px]" />
+          <div className="absolute -top-24 -left-24 h-[520px] w-[520px] rounded-full bg-[var(--aurora-pink)]/50 blur-[110px]" />
+          <div className="absolute top-12 -right-24 h-[480px] w-[480px] rounded-full bg-[var(--aurora-mint)]/40 blur-[120px]" />
+          <div className="absolute bottom-0 left-1/3 h-[380px] w-[480px] rounded-full bg-[var(--aurora-lime)]/40 blur-[120px]" />
         </div>
 
-        <div className="relative flex flex-col items-center gap-6 text-center">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center gap-6 text-center">
           <h1 className="font-display max-w-4xl text-[2.75rem] leading-[1.02] font-medium tracking-[-0.035em] text-[var(--text-ink)] sm:text-6xl lg:text-[4.6rem]">
             <span className="block overflow-hidden">
               <span className="hero-line block">Event crews, without</span>
@@ -308,7 +314,7 @@ export function WelcomeSections1To3() {
               href="/signup"
               className="rounded-full bg-[var(--surface-obsidian)] px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-[var(--surface-obsidian-soft)]"
             >
-              Find work →
+              Volunteer →
             </Link>
             <Link
               href="/signup"
@@ -318,20 +324,27 @@ export function WelcomeSections1To3() {
             </Link>
           </div>
 
-          <div className="hero-float flex flex-wrap justify-center gap-2 pt-1">
+          <div className="hero-float flex flex-wrap justify-center gap-2.5 pt-2">
             {HERO_CHIPS.map((chip) => (
               <span
-                key={chip}
-                className="rounded-full border border-[var(--border-hairline)] bg-white/75 px-3.5 py-1.5 font-mono text-[11px] text-[var(--text-ash)] backdrop-blur-md"
+                key={chip.label}
+                style={{ animationDelay: chip.delay }}
+                className={`inline-flex animate-[floatChip_5s_ease-in-out_infinite] items-center rounded-2xl border px-4 py-2 font-mono text-[11px] font-medium ${chip.cls}`}
               >
-                {chip}
+                {chip.label}
               </span>
             ))}
           </div>
+          <style jsx>{`
+            @keyframes floatChip {
+              0%, 100% { transform: translateY(0px); }
+              50% { transform: translateY(-6px); }
+            }
+          `}</style>
         </div>
 
         {/* Distinct 3-card Bento preview strip showcasing live shifts, QR pass & tracked pay */}
-        <div className="relative mt-12 grid grid-cols-1 gap-3.5 md:grid-cols-3 lg:mt-14">
+        <div className="relative mx-auto mt-12 grid w-full max-w-6xl grid-cols-1 gap-3.5 md:grid-cols-3 lg:mt-14">
           <div className="hero-float hero-parallax flex min-h-[168px] flex-col justify-between rounded-[26px] bg-[var(--surface-obsidian)] p-5 text-white">
             <div className="flex items-center justify-between">
               <span className="rounded-full bg-[var(--accent-volt)] px-2.5 py-1 font-mono text-[10px] font-semibold text-[var(--text-ink)] uppercase">

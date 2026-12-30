@@ -170,8 +170,8 @@ export function WelcomeSections4To9() {
 
   return (
     <div ref={scopeRef} className="space-y-0">
-      {/* SECTION 4: BIG STATEMENT (Obsidian contrast band with soft Aurora edge glow) */}
-      <section className="statement-section relative mx-auto my-6 max-w-6xl overflow-hidden rounded-[32px] bg-[var(--surface-obsidian)] px-4 py-20 text-white lg:px-8 lg:py-24">
+      {/* SECTION 4: BIG STATEMENT (Full-width Obsidian contrast band with crisp inline icon pills) */}
+      <section className="statement-section relative w-full overflow-hidden bg-[var(--surface-obsidian)] px-4 py-20 text-white lg:px-8 lg:py-24">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-24 -left-16 h-64 w-64 rounded-full bg-[var(--aurora-pink)]/22 blur-[90px]" />
           <div className="absolute -right-16 -bottom-24 h-72 w-72 rounded-full bg-[var(--aurora-mint)]/22 blur-[90px]" />
@@ -182,10 +182,21 @@ export function WelcomeSections4To9() {
           </p>
           <h2 className="font-display text-3xl leading-[1.2] font-medium tracking-[-0.025em] sm:text-5xl lg:text-6xl">
             Turn your{" "}
-            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full bg-[var(--accent-volt)] align-middle sm:h-12 sm:w-28" />{" "}
+            <span className="statement-pill mx-1.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--accent-volt)] px-3.5 align-middle font-mono text-xs font-semibold tracking-wider text-[var(--text-ink)] uppercase sm:h-12 sm:px-4">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M3 10h18M8 3v4M16 3v4" />
+              </svg>
+              Events
+            </span>{" "}
             spare shifts into{" "}
             <span className="text-[var(--accent-volt)]">tracked pay</span> — in{" "}
-            <span className="statement-pill mx-1 inline-block h-9 w-20 rounded-full border border-white/25 bg-white/15 align-middle backdrop-blur-md sm:h-12 sm:w-28" />{" "}
+            <span className="statement-pill mx-1.5 inline-flex h-10 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 align-middle font-mono text-xs font-semibold tracking-wider text-white uppercase backdrop-blur-md sm:h-12 sm:px-4">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent-volt)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              3 steps
+            </span>{" "}
             three simple steps
           </h2>
         </div>
@@ -206,7 +217,7 @@ export function WelcomeSections4To9() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="path-left flex flex-col justify-between rounded-[28px] bg-[#EEF0F2] p-7 lg:min-h-[320px]">
               <span className="w-fit rounded-full bg-white px-3 py-1 font-mono text-[10px] tracking-widest uppercase">
-                For Workers
+                For Volunteers
               </span>
               <div className="mt-10 space-y-3">
                 <h3 className="font-display text-3xl font-medium">Find shifts free</h3>
