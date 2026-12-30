@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell, resetCachedClientRole } from "@/components/layout/app-shell";
 import { CitySelect } from "@/components/ui/city-select";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
 import type { AppSession } from "@/lib/auth/session";
@@ -161,6 +161,7 @@ export function ProfileClient({
     setSigningOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      resetCachedClientRole();
       router.replace("/signin");
       router.refresh();
     } finally {

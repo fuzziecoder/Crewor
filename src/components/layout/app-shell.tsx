@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { AppRole } from "@/lib/auth/session";
 
 interface NavItem {
@@ -23,7 +23,7 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
   agency: [
     { href: "/agency", label: "Home", icon: "home" },
     { href: "/agency/events", label: "Events", icon: "events" },
-    { href: "/agency/events/new", label: "+", icon: "create", isCenter: true },
+    { href: "/events", label: "Feed", icon: "map" },
     { href: "/chats", label: "Chat", icon: "chat" },
   ],
   team_leader: [
@@ -32,6 +32,65 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
     { href: "/leader/issues", label: "Issues", icon: "issues" },
   ],
 };
+
+function getHomeHref(role: AppRole): string {
+  if (role === "agency") return "/agency";
+  if (role === "team_leader") return "/leader/team";
+  return "/events";
+}
+
+function isNavItemActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (href === "/agency" || href === "/events" || href === "/agency/events") {
+    return false;
+  }
+  return pathname.startsWith(`${href}/`);
+}
+
+// Lightweight module cache updated whenever the server explicitly passes a role or /api/auth/role responds.
+let cachedClientRole: AppRole | null = null;
+let roleFetchPromise: Promise<AppRole | null> | null = null;
+
+export function resetCachedClientRole() {
+  cachedClientRole = null;
+}
+
+export function useResolvedAppRole(): AppRole {
+  const [role, setRole] = useState<AppRole>(() => cachedClientRole ?? "worker");
+  useEffect(() => {
+    let cancelled = false;
+    fetchResolvedRole().then((serverRole) => {
+      if (!cancelled && serverRole) {
+        setRole(serverRole);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return role;
+}
+
+const DEFAULT_ROLE_FALLBACK: AppRole = "worker";
+function fetchResolvedRole(): Promise<AppRole | null> {
+  if (!roleFetchPromise) {
+    roleFetchPromise = fetch("/api/auth/role", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { role?: AppRole | null } | null) => {
+        const nextRole: AppRole | null =
+          data?.role === "agency" || data?.role === "team_leader" || data?.role === "worker"
+            ? data.role
+            : null;
+        cachedClientRole = nextRole;
+        return nextRole;
+      })
+      .catch(() => null)
+      .finally(() => {
+        roleFetchPromise = null;
+      });
+  }
+  return roleFetchPromise;
+}
 
 function NavIcon({ icon, active }: { icon: NavItem["icon"]; active: boolean }) {
   const stroke = active ? "#1A1E1F" : "rgba(255,255,255,0.78)";
@@ -95,7 +154,7 @@ function NavIcon({ icon, active }: { icon: NavItem["icon"]; active: boolean }) {
 }
 
 export function AppShell({
-  role = "worker",
+  role,
   title,
   subtitle,
   rightSlot,
@@ -112,14 +171,37 @@ export function AppShell({
   hideHeader?: boolean;
 }) {
   const pathname = usePathname();
-  const navItems = NAV_BY_ROLE[role];
+  const [resolvedRole, setResolvedRole] = useState<AppRole>(() => role ?? cachedClientRole ?? DEFAULT_ROLE_FALLBACK);
+
+  useEffect(() => {
+    if (role) {
+      cachedClientRole = role;
+      setResolvedRole(role);
+      return;
+    }
+
+    let cancelled = false;
+    fetchResolvedRole().then((serverRole) => {
+      if (!cancelled && serverRole) {
+        setResolvedRole(serverRole);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [role, pathname]);
+
+  const effectiveRole: AppRole = role ?? resolvedRole;
+  const navItems = NAV_BY_ROLE[effectiveRole];
+  const homeHref = getHomeHref(effectiveRole);
 
   return (
     <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-safe pb-28 lg:max-w-6xl lg:px-8 lg:pb-12">
       {!hideHeader ? (
         <header className="sticky top-0 z-30 -mx-4 mb-4 flex items-center justify-between gap-3 bg-[var(--surface-canvas)]/92 px-4 py-2.5 backdrop-blur-md lg:-mx-8 lg:border-b lg:border-[var(--border-hairline)] lg:px-8 lg:py-3">
           <div className="flex items-center gap-6">
-            <Link href={role === "agency" ? "/agency" : role === "team_leader" ? "/leader/team" : "/events"}>
+            <Link href={homeHref} aria-label={effectiveRole === "agency" ? "Agency home" : effectiveRole === "team_leader" ? "Team home" : "Events home"}>
               <Image
                 src="/brand/crewor-wordmark-dark.svg"
                 alt="crewor"
@@ -136,11 +218,7 @@ export function AppShell({
                 className="hidden items-center gap-1 lg:flex"
               >
                 {navItems.map((item) => {
-                  const active =
-                    pathname === item.href ||
-                    (item.href !== "/agency" &&
-                      item.href !== "/events" &&
-                      pathname.startsWith(`${item.href}/`));
+                  const active = isNavItemActive(pathname, item.href);
                   return (
                     <Link
                       key={item.href}
@@ -200,11 +278,7 @@ export function AppShell({
             className="pointer-events-auto flex w-full items-center justify-around rounded-full bg-[var(--surface-obsidian)] px-3 py-2.5"
           >
             {navItems.map((item) => {
-              const active =
-                pathname === item.href ||
-                (item.href !== "/agency" &&
-                  item.href !== "/events" &&
-                  pathname.startsWith(`${item.href}/`));
+              const active = isNavItemActive(pathname, item.href);
 
               if (item.isCenter) {
                 return (

@@ -1,0 +1,266 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { containsAadhaarLikeNumber } from "@/lib/validation/auth";
+import { eventCategorySchema, payTypeSchema } from "@/lib/validation/events";
+
+const manualEventPayloadSchema = z
+  .object({
+    title: z
+      .string()
+      .trim()
+      .min(3, "Event title must be at least 3 characters")
+      .max(120)
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    category: eventCategorySchema,
+    city: z.string().trim().min(2, "Select a city").max(60),
+    venueName: z
+      .string()
+      .trim()
+      .min(2, "Enter venue name")
+      .max(120)
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    mapUrl: z
+      .string()
+      .trim()
+      .url("Enter a valid Google Maps URL (https://...)")
+      .refine((v) => v.startsWith("https://") || v.startsWith("http://"), "URL must start with https://"),
+    payType: payTypeSchema,
+    payAmountInr: z.number().int().min(0).max(500000).nullable().optional(),
+    headcount: z.number().int().min(1, "Headcount must be at least 1").max(2000),
+    roleTitle: z
+      .string()
+      .trim()
+      .min(2, "Enter role title")
+      .max(80)
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    shiftDate: z.string().trim().optional().default(""),
+    shiftStartTime: z.string().trim().optional().default(""),
+    shiftEndTime: z.string().trim().optional().default(""),
+    dressCode: z.string().trim().max(120).optional().default(""),
+    benefits: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
+    applyOpenAt: z.string().trim().optional().default(""),
+    applyCloseAt: z.string().trim().optional().default(""),
+    description: z
+      .string()
+      .trim()
+      .max(2000)
+      .optional()
+      .default("")
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    isVolunteer: z.boolean().optional().default(false),
+    genderRequirement: z.string().trim().max(40).optional().default(""),
+    genderRequirementReason: z.string().trim().max(240).optional().default(""),
+    sourceWhatsappText: z.string().trim().max(4000).optional().default(""),
+    publish: z.boolean().optional().default(false),
+  })
+  .refine(
+    (v) =>
+      !v.genderRequirement ||
+      v.genderRequirementReason.trim().length >= 5,
+    {
+      message: "Please state a clear reason when specifying a gender requirement.",
+      path: ["genderRequirementReason"],
+    }
+  )
+  .refine(
+    (v) =>
+      (v.payType !== "paid" && v.payType !== "stipend") ||
+      (typeof v.payAmountInr === "number" && v.payAmountInr > 0),
+    {
+      message: "Enter pay amount (INR) for paid or stipend roles.",
+      path: ["payAmountInr"],
+    }
+  );
+
+function parseIsoOrNull(raw: string): string | null {
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString();
+}
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    }
+
+    const body = await request.json().catch(() => null);
+    const parsed = manualEventPayloadSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Please check your event details." },
+        { status: 400 }
+      );
+    }
+
+    const { data: memberships } = await supabase
+      .from("memberships")
+      .select("org_id, role, organisations(id, status)")
+      .eq("user_id", user.id)
+      .limit(5);
+
+    const allowedRoles = ["owner", "recruiter", "event_manager", "organiser"];
+    const membership = memberships?.find((m) => allowedRoles.includes(String(m.role)));
+
+    if (!membership) {
+      return NextResponse.json(
+        { error: "Only organiser accounts can create events." },
+        { status: 403 }
+      );
+    }
+
+    const rawOrg = membership.organisations as
+      | { id: string; status: string }
+      | Array<{ id: string; status: string }>
+      | null
+      | undefined;
+    const org = Array.isArray(rawOrg) ? rawOrg[0] : rawOrg;
+
+    const wantsPublish = parsed.data.publish;
+    const isVerified = org?.status === "verified";
+    const status: "draft" | "published" = wantsPublish && isVerified ? "published" : "draft";
+
+    const applyOpenIso = parseIsoOrNull(parsed.data.applyOpenAt);
+    const applyCloseIso = parseIsoOrNull(parsed.data.applyCloseAt);
+    if (applyOpenIso && applyCloseIso && new Date(applyCloseIso) <= new Date(applyOpenIso)) {
+      return NextResponse.json(
+        { error: "Application close time must be after open time." },
+        { status: 400 }
+      );
+    }
+
+    // 1. Create venue
+    const { data: venue, error: venueErr } = await supabase
+      .from("venues")
+      .insert({
+        org_id: membership.org_id,
+        name: parsed.data.venueName,
+        city: parsed.data.city,
+        map_url: parsed.data.mapUrl,
+      })
+      .select("id")
+      .single();
+
+    if (venueErr || !venue) {
+      return NextResponse.json(
+        { error: "Could not save venue details. Please try again." },
+        { status: 400 }
+      );
+    }
+
+    // 2. Create event
+    const { data: eventRow, error: eventErr } = await supabase
+      .from("events")
+      .insert({
+        org_id: membership.org_id,
+        venue_id: venue.id,
+        title: parsed.data.title,
+        category: parsed.data.category,
+        description: parsed.data.description,
+        city: parsed.data.city,
+        pay_type: parsed.data.payType,
+        status,
+        is_volunteer: parsed.data.isVolunteer,
+        apply_open_at: applyOpenIso,
+        apply_close_at: applyCloseIso,
+        dress_code: parsed.data.dressCode || null,
+        source_whatsapp_text: parsed.data.sourceWhatsappText || null,
+        created_by: user.id,
+      })
+      .select("id, status")
+      .single();
+
+    if (eventErr || !eventRow) {
+      return NextResponse.json(
+        { error: "Could not create event. Please check your details and try again." },
+        { status: 400 }
+      );
+    }
+
+    // 3. Create primary position
+    const payAmount =
+      parsed.data.payType === "paid" || parsed.data.payType === "stipend"
+        ? parsed.data.payAmountInr ?? null
+        : null;
+
+    const { data: positionRow, error: posErr } = await supabase
+      .from("positions")
+      .insert({
+        event_id: eventRow.id,
+        title: parsed.data.roleTitle,
+        headcount: parsed.data.headcount,
+        confirmed_count: 0,
+        pay_amount_inr: payAmount,
+        gender_requirement: parsed.data.genderRequirement || null,
+        gender_requirement_reason: parsed.data.genderRequirement
+          ? parsed.data.genderRequirementReason
+          : null,
+      })
+      .select("id")
+      .single();
+
+    if (posErr || !positionRow) {
+      return NextResponse.json(
+        { error: "Event created, but could not save position details." },
+        { status: 400 }
+      );
+    }
+
+    // 4. Optional shift schedule
+    if (parsed.data.shiftDate && parsed.data.shiftStartTime && parsed.data.shiftEndTime) {
+      const startAt = new Date(`${parsed.data.shiftDate}T${parsed.data.shiftStartTime}:00+05:30`);
+      const endAt = new Date(`${parsed.data.shiftDate}T${parsed.data.shiftEndTime}:00+05:30`);
+      if (!Number.isNaN(startAt.getTime()) && !Number.isNaN(endAt.getTime())) {
+        if (endAt <= startAt) {
+          // Handle overnight shift crossing midnight
+          endAt.setDate(endAt.getDate() + 1);
+        }
+        await supabase.from("shifts").insert({
+          event_id: eventRow.id,
+          position_id: positionRow.id,
+          label: `${parsed.data.shiftStartTime} – ${parsed.data.shiftEndTime}`,
+          start_at: startAt.toISOString(),
+          end_at: endAt.toISOString(),
+        });
+      }
+    }
+
+    // 5. Optional benefits
+    if (parsed.data.benefits.length > 0) {
+      await supabase.from("benefits").insert(
+        parsed.data.benefits.map((label) => ({
+          event_id: eventRow.id,
+          label,
+        }))
+      );
+    }
+
+    const message =
+      wantsPublish && !isVerified
+        ? "Saved as Draft — your agency is pending verification before publishing publicly."
+        : status === "published"
+        ? "Event published live!"
+        : "Event saved as draft.";
+
+    return NextResponse.json({
+      ok: true,
+      eventId: eventRow.id,
+      status: eventRow.status,
+      message,
+      redirectTo: "/agency/events",
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Could not create event right now. Please try again." },
+      { status: 500 }
+    );
+  }
+}

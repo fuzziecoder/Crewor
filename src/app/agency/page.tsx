@@ -16,11 +16,22 @@ export default async function AgencyDashboardPage() {
       role="agency"
       title={session.orgName ?? "Agency Home"}
       subtitle={session.orgCity ?? "Verified workspace"}
+      rightSlot={
+        <Link
+          href="/events"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+        >
+          <span>Public events</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      }
     >
       <Card variant="dark" className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">Overview</p>
-          <Badge tone="mint">Verified</Badge>
+          <div className="flex items-center gap-2">
+            <Badge tone="mint">Verified</Badge>
+          </div>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-[12px] bg-white/10 p-2.5">
@@ -35,6 +46,20 @@ export default async function AgencyDashboardPage() {
             <p className="font-display text-xl">1</p>
             <p className="text-[11px] opacity-75">Issue</p>
           </div>
+        </div>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Link
+            href="/agency/events/new"
+            className="inline-flex items-center justify-center rounded-full bg-[var(--accent-volt)] px-3.5 py-1.5 text-xs font-medium text-[var(--surface-obsidian)] transition hover:brightness-95"
+          >
+            + Create event
+          </Link>
+          <Link
+            href="/events"
+            className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
+          >
+            Browse public events →
+          </Link>
         </div>
       </Card>
 

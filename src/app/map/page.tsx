@@ -15,7 +15,7 @@ export default function MapPage() {
   const saved = isSaved(selected.id);
 
   return (
-    <AppShell role="worker" title="Map" subtitle="Tap a pin to preview venue details.">
+    <AppShell title="Map" subtitle="Tap a pin to preview venue details.">
       <div className="relative flex h-64 flex-col justify-between overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[#EAEDF0] p-4">
         {/* Clean minimal map grid pattern */}
         <div

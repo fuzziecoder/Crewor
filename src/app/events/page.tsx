@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell, useResolvedAppRole } from "@/components/layout/app-shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { INDIAN_CITIES } from "@/components/ui/city-select";
 import { DEMO_EVENTS, type DemoCategory, type ListingTab } from "@/lib/data/demo-data";
@@ -81,6 +81,7 @@ export default function HomePage() {
   const [showBanner, setShowBanner] = useState(true);
   const { isSaved, toggleSave } = useSavedEvents();
   const { getSpotsLeft } = useAcceptedEvents();
+  const userRole = useResolvedAppRole();
 
   const events = useMemo(() => {
     return DEMO_EVENTS.filter((e) => {
@@ -98,15 +99,23 @@ export default function HomePage() {
 
   return (
     <AppShell
-      role="worker"
       rightSlot={
         <div className="flex items-center gap-1.5">
-          <Link
-            href="/schedule"
-            className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)]"
-          >
-            My Shifts
-          </Link>
+          {userRole === "agency" ? (
+            <Link
+              href="/agency"
+              className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-obsidian)] px-3 py-1.5 text-[11px] font-medium text-white"
+            >
+              Agency →
+            </Link>
+          ) : (
+            <Link
+              href="/schedule"
+              className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)]"
+            >
+              My Shifts
+            </Link>
+          )}
           <Link
             href="/search"
             aria-label="Search shifts"

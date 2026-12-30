@@ -29,7 +29,7 @@ export default function InviteFriendsPage() {
   }
 
   return (
-    <AppShell role="worker" title="Invite friends" subtitle="Share your invite link — no contacts uploaded, no phone numbers shown.">
+    <AppShell title="Invite friends" subtitle="Share your invite link — no contacts uploaded, no phone numbers shown.">
       <Card variant="paper" className="space-y-4 text-center py-6">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-volt-soft)] text-xl">
           ↗

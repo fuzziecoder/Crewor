@@ -11,7 +11,7 @@ export default function SavedPage() {
   const savedEvents = DEMO_EVENTS.filter((e) => savedIds.includes(e.id));
 
   return (
-    <AppShell role="worker" title="Saved" subtitle="Hearted shifts and closing dates.">
+    <AppShell title="Saved" subtitle="Hearted shifts and closing dates.">
       {savedEvents.length === 0 ? (
         <EmptyState
           title="Nothing saved yet"

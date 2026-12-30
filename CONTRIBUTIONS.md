@@ -5,5 +5,5 @@
 | Author | Commits |
 |---|---:|
 | fuzziecoder | 11 |
-| tharun8571 | 4 |
+| tharun8571 | 5 |
 | dependabot[bot] | 1 |

@@ -36,7 +36,7 @@ export default function SearchPage() {
   }, [query, filter, payType]);
 
   return (
-    <AppShell role="worker" title="Search">
+    <AppShell title="Search">
       <input
         type="search"
         autoFocus
