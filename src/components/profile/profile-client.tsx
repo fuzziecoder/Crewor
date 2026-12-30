@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AppShell, resetCachedClientRole } from "@/components/layout/app-shell";
 import { CitySelect } from "@/components/ui/city-select";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
+import { NetworkSummaryCard } from "@/components/social/network-summary-card";
 import type { AppSession } from "@/lib/auth/session";
 import type { OrgRole, OrgStatus } from "@/types/database";
 
@@ -493,6 +494,9 @@ export function ProfileClient({
               </Button>
             </div>
           </form>
+
+          {/* Following (workers) / Followers & follow-back (agencies/leaders) */}
+          <NetworkSummaryCard role={session.role} />
 
           {/* Account & Security */}
           <Card variant="paper" className="space-y-3 p-5">
