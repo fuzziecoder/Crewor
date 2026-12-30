@@ -285,13 +285,6 @@ export function WelcomeSections1To3() {
         </div>
 
         <div className="relative flex flex-col items-center gap-6 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-white/85 px-4 py-1.5 text-[11px] font-medium text-[var(--text-ink)] backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-mint)]" />
-            <span>Event Staffing · India</span>
-            <span className="text-[var(--text-ash)]">·</span>
-            <span>18+ · Free to apply</span>
-          </span>
-
           <h1 className="font-display max-w-4xl text-[2.75rem] leading-[1.02] font-medium tracking-[-0.035em] text-[var(--text-ink)] sm:text-6xl lg:text-[4.6rem]">
             <span className="block overflow-hidden">
               <span className="hero-line block">Event crews, without</span>
