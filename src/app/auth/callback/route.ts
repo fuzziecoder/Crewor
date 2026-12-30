@@ -86,7 +86,10 @@ export async function GET(request: Request) {
     const metaOrgCity = typeof meta.org_city === "string" ? meta.org_city.trim() : "";
 
     const validMetaCity = metaCity.length >= 2 && !containsAadhaarLikeNumber(metaCity) ? metaCity.slice(0, 60) : null;
-    const validMetaDob = /^\d{4}-\d{2}-\d{2}$/.test(metaDob) && isAtLeast18(metaDob) ? metaDob : null;
+    const validMetaDob =
+      metaRole === "worker" && /^\d{4}-\d{2}-\d{2}$/.test(metaDob) && isAtLeast18(metaDob)
+        ? metaDob
+        : null;
 
     if ((!profile || !profile.city || (metaRole === "worker" && !profile.dob)) && validMetaCity) {
       const safeDisplayName =

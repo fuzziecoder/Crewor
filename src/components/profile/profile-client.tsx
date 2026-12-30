@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
-import { profileOnboardingSchema } from "@/lib/validation/auth";
+import { containsAadhaarLikeNumber, profileOnboardingSchema } from "@/lib/validation/auth";
 import type { AppSession } from "@/lib/auth/session";
 
 export function ProfileClient({ session }: { session: AppSession }) {
   const router = useRouter();
+  const isWorker = session.role === "worker";
   const [displayName, setDisplayName] = useState(session.name ?? "");
-  const [dob, setDob] = useState(session.dob ?? "2002-04-15");
+  const [dob, setDob] = useState(session.dob ?? "");
   const [city, setCity] = useState(session.city ?? "");
   const [phoneConsent, setPhoneConsent] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -20,15 +21,28 @@ export function ProfileClient({ session }: { session: AppSession }) {
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaved(false);
-    const parsed = profileOnboardingSchema.safeParse({
-      display_name: displayName,
-      dob,
-      city,
-      skills: [],
-    });
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check your profile details.");
-      return;
+    if (isWorker) {
+      const parsed = profileOnboardingSchema.safeParse({
+        display_name: displayName,
+        dob,
+        city,
+        skills: [],
+      });
+      if (!parsed.success) {
+        setError(parsed.error.issues[0]?.message ?? "Check your profile details.");
+        return;
+      }
+    } else {
+      const cleanName = displayName.trim();
+      const cleanCity = city.trim();
+      if (cleanName.length < 2 || containsAadhaarLikeNumber(cleanName)) {
+        setError("Enter a valid name (Aadhaar numbers are not allowed).");
+        return;
+      }
+      if (cleanCity.length < 2) {
+        setError("City is required.");
+        return;
+      }
     }
     setError(null);
     setSaved(true);
@@ -99,9 +113,11 @@ export function ProfileClient({ session }: { session: AppSession }) {
           <Field label="Name">
             <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className={inputClassName} />
           </Field>
-          <Field label="Date of birth" hint="18+ only">
-            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputClassName} />
-          </Field>
+          {isWorker ? (
+            <Field label="Date of birth" hint="18+ only">
+              <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} className={inputClassName} />
+            </Field>
+          ) : null}
           <Field label="City">
             <input value={city} onChange={(e) => setCity(e.target.value)} className={inputClassName} />
           </Field>

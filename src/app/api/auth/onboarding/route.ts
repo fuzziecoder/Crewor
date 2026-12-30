@@ -82,8 +82,20 @@ export async function POST(request: Request) {
       );
 
     if (profileError) {
+      if (profileError.code === "42501") {
+        return NextResponse.json(
+          { error: "Database permissions are missing. Run 202612300001_grant_api_roles_and_optimize.sql in Supabase SQL Editor." },
+          { status: 500 }
+        );
+      }
+      if (parsed.data.role === "worker" && profileError.code === "23514") {
+        return NextResponse.json(
+          { error: "Please confirm a valid date of birth (18+)." },
+          { status: 400 }
+        );
+      }
       return NextResponse.json(
-        { error: "Could not save your profile. Please confirm your date of birth (18+)." },
+        { error: "Could not save your profile. Please try again." },
         { status: 400 }
       );
     }

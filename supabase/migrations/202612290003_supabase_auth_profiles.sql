@@ -119,17 +119,25 @@ begin
     raw_phone := null;
   end if;
 
-  -- Safely parse optional DOB from signup metadata (strictly enforce 18+ rule)
+  -- Read requested account role (only 'worker' or 'agency'; never grants admin)
+  raw_role := lower(trim(coalesce(new.raw_user_meta_data ->> 'role', 'worker')));
+  if raw_role not in ('worker', 'agency') then
+    raw_role := 'worker';
+  end if;
+
+  -- Safely parse optional DOB from signup metadata (only checked & stored for workers, 18+ rule)
   safe_dob := null;
-  raw_dob_text := nullif(trim(coalesce(new.raw_user_meta_data ->> 'dob', '')), '');
-  if raw_dob_text ~ '^\d{4}-\d{2}-\d{2}$' then
-    begin
-      if raw_dob_text::date <= (current_date - interval '18 years')::date then
-        safe_dob := raw_dob_text::date;
-      end if;
-    exception when others then
-      safe_dob := null;
-    end;
+  if raw_role = 'worker' then
+    raw_dob_text := nullif(trim(coalesce(new.raw_user_meta_data ->> 'dob', '')), '');
+    if raw_dob_text ~ '^\d{4}-\d{2}-\d{2}$' then
+      begin
+        if raw_dob_text::date <= (current_date - interval '18 years')::date then
+          safe_dob := raw_dob_text::date;
+        end if;
+      exception when others then
+        safe_dob := null;
+      end;
+    end if;
   end if;
 
   raw_city := nullif(trim(coalesce(new.raw_user_meta_data ->> 'city', '')), '');
@@ -139,7 +147,7 @@ begin
     safe_city := null;
   end if;
 
-  if safe_dob is not null and safe_city is not null then
+  if raw_role = 'worker' and safe_dob is not null and safe_city is not null then
     safe_age_confirmed := now();
   else
     safe_age_confirmed := null;
@@ -183,7 +191,6 @@ begin
 
   -- If user signed up as an agency ("Hire a crew") with valid org details, create a pending organisation.
   -- Existing handle_new_organisation trigger automatically grants 'owner' membership.
-  raw_role := lower(trim(coalesce(new.raw_user_meta_data ->> 'role', 'worker')));
   raw_org_name := nullif(trim(coalesce(new.raw_user_meta_data ->> 'org_name', '')), '');
   raw_org_city := nullif(trim(coalesce(new.raw_user_meta_data ->> 'org_city', '')), '');
 

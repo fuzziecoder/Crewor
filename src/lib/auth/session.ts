@@ -57,7 +57,7 @@ export function parseSessionCookie(raw: string | undefined): AppSession | null {
 
 /**
  * Resolves the authenticated session from Supabase Auth (`getUser()` verifies JWT server-side),
- * enriched with `public.profiles` and `public.memberships`.
+ * enriched with `public.profiles` and `public.memberships` queried in parallel.
  * Never trusts client-provided roles or unsigned cookies.
  */
 export async function getAppSession(): Promise<AppSession | null> {
@@ -76,22 +76,23 @@ export async function getAppSession(): Promise<AppSession | null> {
       return null;
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("display_name, dob, city, avatar_url, is_admin, is_active")
-      .eq("id", user.id)
-      .maybeSingle();
+    const [{ data: profile }, { data: memberships }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("display_name, dob, city, avatar_url, is_admin, is_active")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("memberships")
+        .select("role, organisations(name, city)")
+        .eq("user_id", user.id)
+        .limit(5),
+    ]);
 
     // Respect server-controlled account deactivation
     if (profile && profile.is_active === false) {
       return null;
     }
-
-    const { data: memberships } = await supabase
-      .from("memberships")
-      .select("role, organisations(name, city)")
-      .eq("user_id", user.id)
-      .limit(5);
 
     let role: AppRole = "worker";
     let orgName: string | undefined;

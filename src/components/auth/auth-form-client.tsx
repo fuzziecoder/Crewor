@@ -694,8 +694,10 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
 
         <p className="px-2 text-center text-[11px] leading-relaxed text-[var(--text-ash)]">
           {mode === "signup"
-            ? "18+ only. Free to apply. Phone stays hidden until you accept."
-            : "18+ only. Workers never pay to apply. No Aadhaar collected."}
+            ? role === "agency"
+              ? "Verified agencies only. Phone stays hidden until worker agrees."
+              : "18+ only. Free to apply. Phone stays hidden until you accept."
+            : "Workers never pay to apply. No Aadhaar collected."}
         </p>
       </div>
     </AuthSplitShell>

@@ -24,6 +24,12 @@ function isProtectedPath(pathname: string): boolean {
   );
 }
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+}
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -32,6 +38,25 @@ export async function updateSession(request: NextRequest) {
 
   if (!url || !anonKey) {
     return supabaseResponse;
+  }
+
+  const { pathname, search } = request.nextUrl;
+  const protectedRoute = isProtectedPath(pathname);
+  const authPage = AUTH_PAGES.includes(pathname);
+  const hasCookie = hasSupabaseAuthCookie(request);
+
+  // Fast path: anonymous visitors on public pages do not need a remote Supabase round-trip.
+  if (!hasCookie && !protectedRoute) {
+    return supabaseResponse;
+  }
+
+  // Fast path: no auth cookie on a protected route -> redirect immediately without a network call.
+  if (!hasCookie && protectedRoute) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = "/signin";
+    redirectUrl.search = "";
+    redirectUrl.searchParams.set("next", `${pathname}${search}`);
+    return NextResponse.redirect(redirectUrl);
   }
 
   const supabase = createServerClient(url, anonKey, {
@@ -50,13 +75,18 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Always verify session via getUser() rather than getSession().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Guard with try/catch so temporary Supabase/network drops fail safely instead of crashing pages.
+  let user = null;
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (!error) {
+      user = data.user;
+    }
+  } catch {
+    user = null;
+  }
 
-  const { pathname, search } = request.nextUrl;
-
-  if (!user && isProtectedPath(pathname)) {
+  if (!user && protectedRoute) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/signin";
     redirectUrl.search = "";
@@ -64,7 +94,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && AUTH_PAGES.includes(pathname)) {
+  if (user && authPage) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/dashboard";
     redirectUrl.search = "";
