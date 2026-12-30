@@ -406,7 +406,7 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
                     htmlFor="auth-phone"
                     className="block text-[11px] font-medium text-[var(--text-ink)]"
                   >
-                    Phone (optional)
+                    Phone number
                   </label>
                   <div className="relative flex items-center">
                     <span className="pointer-events-none absolute left-3 flex items-center gap-1.5 text-xs font-medium text-[var(--text-ink)]">
@@ -419,6 +419,7 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
                       type="tel"
                       inputMode="numeric"
                       autoComplete="tel-national"
+                      required
                       maxLength={12}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}

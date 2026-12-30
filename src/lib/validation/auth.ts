@@ -77,10 +77,8 @@ export const signUpSchema = z
       .string()
       .trim()
       .max(20)
-      .optional()
-      .default("")
       .refine(
-        (v) => v === "" || normalizeIndianPhone(v) !== null,
+        (v) => normalizeIndianPhone(v) !== null,
         "Enter a valid 10-digit Indian mobile number"
       ),
     orgName: z

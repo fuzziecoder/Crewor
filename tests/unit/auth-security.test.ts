@@ -88,12 +88,25 @@ describe("production auth validation & security", () => {
       role: "agency",
       fullName: "Kaveri Lead",
       email: "kaveri@example.com",
+      phone: "9876543210",
       orgName: "Kaveri Events",
       orgCity: "Chennai",
       password: "Valid#1",
       confirmPassword: "Valid#1",
     });
     expect(validAgencyNoDob.success).toBe(true);
+
+    const missingPhone = signUpSchema.safeParse({
+      role: "worker",
+      fullName: "Aarav Sharma",
+      email: "aarav@example.com",
+      dob: "2002-05-10",
+      city: "Chennai",
+      phone: "",
+      password: "Valid#1",
+      confirmPassword: "Valid#1",
+    });
+    expect(missingPhone.success).toBe(false);
   });
 
   it("normalizes Indian phone numbers cleanly", () => {
