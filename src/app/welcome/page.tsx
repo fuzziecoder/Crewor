@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { WelcomeSections1To3 } from "@/components/welcome/welcome-sections-1-3";
+import { WelcomeSections4To9 } from "@/components/welcome/welcome-sections-4-9";
+import { WelcomeSections10To13 } from "@/components/welcome/welcome-sections-10-13";
 
 export const metadata: Metadata = {
   title: "Crewor — Event crews, without the WhatsApp chaos",
@@ -14,5 +16,11 @@ export const metadata: Metadata = {
 };
 
 export default function WelcomePage() {
-  return <WelcomeSections1To3 />;
+  return (
+    <div className="overflow-x-clip bg-white">
+      <WelcomeSections1To3 />
+      <WelcomeSections4To9 />
+      <WelcomeSections10To13 />
+    </div>
+  );
 }
