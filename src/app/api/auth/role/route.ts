@@ -8,6 +8,7 @@ export async function GET() {
   return NextResponse.json(
     {
       role: session?.role ?? null,
+      city: session?.city ?? null,
       isAdmin: Boolean(session?.isAdmin),
       authenticated: Boolean(session),
     },

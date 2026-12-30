@@ -76,3 +76,82 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-card);
 }
+
+/* DaisyUI-style multi-select .filter pill bar styled with Crewor theme tokens */
+.filter {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.filter input[type="checkbox"].btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-paper);
+  color: var(--text-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 9px 16px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.filter input[type="checkbox"].btn::after {
+  content: attr(aria-label);
+}
+
+.filter input[type="checkbox"].btn:hover {
+  border-color: var(--surface-obsidian);
+  background-color: var(--accent-volt-soft);
+}
+
+.filter input[type="checkbox"].btn:checked {
+  background-color: var(--surface-obsidian);
+  border-color: var(--surface-obsidian);
+  color: var(--text-on-dark);
+}
+
+.filter input[type="checkbox"].btn:focus-visible,
+.filter input[type="reset"].btn-square:focus-visible {
+  outline: 2px solid var(--accent-mint);
+  outline-offset: 2px;
+}
+
+.filter input[type="reset"].btn-square {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--surface-paper);
+  color: var(--text-ink);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.filter input[type="reset"].btn-square:hover {
+  background-color: var(--accent-volt);
+  border-color: var(--surface-obsidian);
+}
+
+.filter:not(:has(input[type="checkbox"]:not([data-all="true"]):checked)) input[type="reset"].btn-square {
+  display: none;
+}

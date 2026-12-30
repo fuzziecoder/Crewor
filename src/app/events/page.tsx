@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, useResolvedAppRole } from "@/components/layout/app-shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { INDIAN_CITIES } from "@/components/ui/city-select";
@@ -16,15 +16,14 @@ const SWIGGY_TABS: Array<{
   badge?: string;
   icon: "all" | "paid" | "unpaid" | "ngo" | "cause";
 }> = [
-  { value: "all", label: "All", icon: "all" },
-  { value: "paid", label: "Paid", badge: "₹ Pay", icon: "paid" },
-  { value: "unpaid", label: "Unpaid", icon: "unpaid" },
-  { value: "ngo", label: "NGO", icon: "ngo" },
-  { value: "for_cause", label: "For Cause", icon: "cause" },
-];
+    { value: "all", label: "All", icon: "all" },
+    { value: "paid", label: "Paid", badge: "₹ Pay", icon: "paid" },
+    { value: "unpaid", label: "Unpaid", icon: "unpaid" },
+    { value: "ngo", label: "NGO", icon: "ngo" },
+    { value: "for_cause", label: "For Cause", icon: "cause" },
+  ];
 
-const CHIPS: Array<{ value: "all" | DemoCategory; label: string }> = [
-  { value: "all", label: "All" },
+const CHIPS: Array<{ value: DemoCategory; label: string }> = [
   { value: "weddings", label: "Weddings" },
   { value: "tech", label: "Tech" },
   { value: "concerts", label: "Concerts" },
@@ -38,34 +37,34 @@ function TabIcon({ icon, active }: { icon: (typeof SWIGGY_TABS)[number]["icon"];
   switch (icon) {
     case "paid":
       return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="5" width="20" height="14" rx="3" fill={active ? "#DCFCE7" : "none"} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="5" width="20" height="14" rx="3" />
           <circle cx="12" cy="12" r="2.5" />
         </svg>
       );
     case "unpaid":
       return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="8" fill={active ? "#DCFCE7" : "none"} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="8" />
           <path d="M12 8v4l2.5 2" />
         </svg>
       );
     case "ngo":
       return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 20.5 4.9 13.6a4.8 4.8 0 0 1 6.8-6.8L12 7.1l.3-.3a4.8 4.8 0 1 1 6.8 6.8L12 20.5Z" fill={active ? "#DCFCE7" : "none"} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 20.5 4.9 13.6a4.8 4.8 0 0 1 6.8-6.8L12 7.1l.3-.3a4.8 4.8 0 1 1 6.8 6.8L12 20.5Z" />
         </svg>
       );
     case "cause":
       return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 3v18M5 10c0 4 3 7 7 7s7-3 7-7c0-2-1.5-4-3.5-4-1.5 0-2.5.8-3.5 2-1-1.2-2-2-3.5-2C6.5 6 5 8 5 10Z" fill={active ? "#DCFCE7" : "none"} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3v18M5 10c0 4 3 7 7 7s7-3 7-7c0-2-1.5-4-3.5-4-1.5 0-2.5.8-3.5 2-1-1.2-2-2-3.5-2C6.5 6 5 8 5 10Z" />
         </svg>
       );
     default:
       return (
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="4" y="4" width="7" height="7" rx="2" fill={active ? "#DCFCE7" : "none"} />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="4" y="4" width="7" height="7" rx="2" />
           <rect x="13" y="4" width="7" height="7" rx="2" />
           <rect x="4" y="13" width="7" height="7" rx="2" />
           <rect x="13" y="13" width="7" height="7" rx="2" />
@@ -76,21 +75,93 @@ function TabIcon({ icon, active }: { icon: (typeof SWIGGY_TABS)[number]["icon"];
 
 export default function HomePage() {
   const [city, setCity] = useState("All cities");
+  const [homeCity, setHomeCity] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<SwitchTab>("all");
-  const [category, setCategory] = useState<"all" | DemoCategory>("all");
+  const [selectedCategories, setSelectedCategories] = useState<DemoCategory[]>([]);
   const [showBanner, setShowBanner] = useState(true);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const { isSaved, toggleSave } = useSavedEvents();
   const { getSpotsLeft } = useAcceptedEvents();
   const userRole = useResolvedAppRole();
+
+  const hasCustomCityRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/role", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { city?: string | null } | null) => {
+        if (cancelled) return;
+        const savedCity = data?.city?.trim() || null;
+        if (savedCity) {
+          setHomeCity(savedCity);
+          if (!hasCustomCityRef.current) {
+            setCity(savedCity);
+          }
+        }
+      })
+      .catch(() => {
+        // Keep "All cities" fallback if profile city cannot be fetched
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const cityOptions = useMemo(() => {
+    if (homeCity && !INDIAN_CITIES.includes(homeCity as (typeof INDIAN_CITIES)[number])) {
+      return [homeCity, ...INDIAN_CITIES];
+    }
+    return [...INDIAN_CITIES];
+  }, [homeCity]);
+
+  const isTempCityOverride = Boolean(homeCity && city !== homeCity);
+
+  const normalizedQuery = query.trim().toLowerCase();
 
   const events = useMemo(() => {
     return DEMO_EVENTS.filter((e) => {
       if (activeTab !== "all" && e.listingTab !== activeTab) return false;
       if (city !== "All cities" && e.city !== city) return false;
-      if (category !== "all" && e.category !== category) return false;
+      if (selectedCategories.length > 0 && !selectedCategories.includes(e.category)) return false;
+      if (normalizedQuery) {
+        const haystack = [
+          e.title,
+          e.roleTitle,
+          e.agency,
+          e.venue,
+          e.city,
+          e.category,
+          e.description,
+          ...e.benefits,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(normalizedQuery)) return false;
+      }
       return true;
     });
-  }, [city, category, activeTab]);
+  }, [city, selectedCategories, activeTab, normalizedQuery]);
+
+  function toggleCategory(value: DemoCategory) {
+    setSelectedCategories((prev) =>
+      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
+    );
+  }
+
+  function focusSearch() {
+    searchInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => searchInputRef.current?.focus(), 120);
+  }
+
+  function resetFilters() {
+    setQuery("");
+    setCity(homeCity ?? "All cities");
+    hasCustomCityRef.current = false;
+    setSelectedCategories([]);
+    setActiveTab("all");
+  }
 
   const friendsEvents = useMemo(
     () => events.filter((e) => e.friendsGoing.length > 0),
@@ -116,37 +187,91 @@ export default function HomePage() {
               My Shifts
             </Link>
           )}
-          <Link
-            href="/search"
+          <button
+            type="button"
+            onClick={focusSearch}
             aria-label="Search shifts"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] transition hover:border-[var(--surface-obsidian)]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111315" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
             </svg>
-          </Link>
+          </button>
         </div>
       }
     >
-      {/* Top row: City selector + Search pill on desktop */}
+      {/* Top row: Search pill on left + City selector on right on desktop */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-4">
-          <div>
-            <p className="text-[11px] text-[var(--text-ash)]">Your location</p>
+        <div className="flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] py-1.5 pr-1.5 pl-4 transition focus-within:border-[var(--surface-obsidian)] lg:w-96">
+          <input
+            ref={searchInputRef}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search shifts, venues, roles..."
+            aria-label="Search shifts, venues, roles"
+            className="w-full min-w-0 bg-transparent text-sm text-[var(--text-ink)] placeholder:text-[var(--text-ash)] focus:outline-none"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-canvas)] text-xs font-semibold text-[var(--text-ink)] hover:bg-[var(--surface-bone)]"
+            >
+              ×
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={focusSearch}
+            aria-label="Run search"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-obsidian)] text-white"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 lg:justify-end lg:gap-4">
+          <div className="text-left" dir="ltr">
+            <p className="text-[11px] text-[var(--text-ash)]">
+              {isTempCityOverride ? "Search location" : "Your location"}
+            </p>
             <select
-              aria-label="Select city"
+              aria-label="Select city for search"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="font-display bg-transparent text-lg font-medium text-[var(--text-ink)] focus:outline-none"
+              onChange={(e) => {
+                hasCustomCityRef.current = true;
+                setCity(e.target.value);
+              }}
+              className="font-display bg-transparent text-left text-lg font-medium text-[var(--text-ink)] focus:outline-none"
             >
               <option value="All cities">All cities</option>
-              {INDIAN_CITIES.map((c) => (
+              {cityOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
             </select>
+            {isTempCityOverride ? (
+              <p className="text-[10px] text-[var(--text-ash)]">
+                Temporary filter ·{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    hasCustomCityRef.current = false;
+                    setCity(homeCity!);
+                  }}
+                  className="font-medium text-[var(--text-ink)] underline underline-offset-2"
+                >
+                  Back to {homeCity}
+                </button>
+              </p>
+            ) : null}
           </div>
           <Link
             href="/applications"
@@ -159,46 +284,40 @@ export default function HomePage() {
             </svg>
           </Link>
         </div>
-
-        <Link
-          href="/search"
-          className="flex items-center justify-between rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] py-1.5 pr-1.5 pl-4 text-sm text-[var(--text-ash)] lg:w-96"
-        >
-          <span>Search shifts, venues, roles...</span>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface-obsidian)] text-white">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" />
-            </svg>
-          </span>
-        </Link>
       </div>
 
-      {/* Swiggy-style category switcher tabs: compact on both mobile and desktop */}
-      <div className="flex w-fit max-w-full gap-1.5 overflow-x-auto border-b border-[var(--border-hairline)] pt-1 pb-0">
+      {/* Category switcher tabs: compact, visible pill capsule matching the search bar */}
+      <div
+        role="tablist"
+        aria-label="Listing type"
+        className="flex w-fit max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] p-1"
+      >
         {SWIGGY_TABS.map((tab) => {
           const active = activeTab === tab.value;
           return (
             <button
               key={tab.value}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setActiveTab(tab.value)}
-              className={`relative flex w-[76px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-t-[18px] border border-b-0 px-2 pt-2.5 pb-2 transition ${
+              className={`relative flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 transition ${
                 active
-                  ? "border-[var(--surface-obsidian)] bg-[var(--surface-paper)] text-[var(--text-ink)]"
-                  : "border-[var(--border-hairline)] bg-[var(--surface-bone)]/70 text-[var(--text-ash)] hover:bg-[var(--surface-paper)]"
+                  ? "border-[var(--surface-obsidian)] bg-[var(--accent-volt)] text-[var(--text-ink)]"
+                  : "border-transparent bg-transparent text-[var(--text-ink)]/75 hover:bg-[var(--surface-bone)] hover:text-[var(--text-ink)]"
               }`}
             >
-              <div className="relative flex items-center justify-center">
+              <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">
                 <TabIcon icon={tab.icon} active={active} />
-                {tab.badge ? (
-                  <span className="absolute -bottom-1.5 rounded-full bg-[var(--surface-obsidian)] px-1.5 py-[1px] text-[8px] font-semibold whitespace-nowrap text-[var(--accent-volt)]">
-                    {tab.badge}
-                  </span>
-                ) : null}
-              </div>
-              <span className={`mt-1 text-[11px] whitespace-nowrap ${active ? "font-semibold" : "font-medium"}`}>
+              </span>
+              <span className={`text-[11px] leading-none whitespace-nowrap ${active ? "font-semibold" : "font-medium"}`}>
                 {tab.label}
               </span>
+              {tab.badge ? (
+                <span className="rounded-full bg-[var(--surface-obsidian)] px-1.5 py-[2px] text-[8px] leading-none font-semibold whitespace-nowrap text-[var(--accent-volt)]">
+                  {tab.badge}
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -224,39 +343,71 @@ export default function HomePage() {
         </div>
       ) : null}
 
-      {/* Secondary category chips */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {CHIPS.map((chip) => {
-          const active = category === chip.value;
-          return (
-            <button
-              key={chip.value}
-              type="button"
-              onClick={() => setCategory(chip.value)}
-              className={`rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition ${
-                active
-                  ? "bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
-                  : "border border-[var(--border-hairline)] bg-[var(--surface-paper)] text-[var(--text-ink)]"
-              }`}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Multi-select category filter chips (.filter template with Crewor theme tokens) */}
+      <form
+        className="filter"
+        aria-label="Filter by category"
+        onReset={(e) => {
+          e.preventDefault();
+          setSelectedCategories([]);
+        }}
+      >
+        <input
+          className="btn"
+          type="checkbox"
+          name="categories"
+          data-all="true"
+          aria-label="All"
+          checked={selectedCategories.length === 0}
+          onChange={() => setSelectedCategories([])}
+        />
+        {CHIPS.map((chip) => (
+          <input
+            key={chip.value}
+            className="btn"
+            type="checkbox"
+            name="categories"
+            aria-label={chip.label}
+            checked={selectedCategories.includes(chip.value)}
+            onChange={() => toggleCategory(chip.value)}
+          />
+        ))}
+        <input className="btn btn-square" type="reset" value="×" aria-label="Clear category filters" />
+      </form>
 
-      {/* For you section */}
+      {/* For you / Live search results section */}
       <div className="flex items-center justify-between pt-1">
-        <h2 className="font-display text-lg font-medium text-[var(--text-ink)]">For you</h2>
-        <Link href="/search" className="text-xs font-medium text-[var(--text-ash)] underline">
-          See all
-        </Link>
+        <h2 className="font-display text-lg font-medium text-[var(--text-ink)]">
+          {normalizedQuery
+            ? `Results (${events.length})`
+            : "For you"}
+        </h2>
+        {(normalizedQuery || city !== "All cities" || selectedCategories.length > 0 || activeTab !== "all") ? (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-medium text-[var(--text-ash)] underline hover:text-[var(--text-ink)]"
+          >
+            Clear filters
+          </button>
+        ) : (
+          <span className="text-xs text-[var(--text-ash)]">{events.length} shifts</span>
+        )}
       </div>
 
       {events.length === 0 ? (
         <EmptyState
-          title="No listings in this tab"
-          description="Try switching city or category chip to see open opportunities."
+          title={normalizedQuery ? `No results for "${query.trim()}"` : "No listings in this tab"}
+          description="Try a different keyword, city, or category chip to see open opportunities."
+          action={
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded-full bg-[var(--surface-obsidian)] px-4 py-2 text-xs font-medium text-white"
+            >
+              Show all shifts
+            </button>
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
