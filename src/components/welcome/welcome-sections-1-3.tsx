@@ -84,6 +84,7 @@ export function WelcomeSections1To3() {
   const [navHidden, setNavHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeRole, setActiveRole] = useState<string>("promoter");
+  const [activeNav, setActiveNav] = useState<"workers" | "agencies" | "blog">("workers");
 
   // Section 1: Nav scroll state (transparent over hero, solid after 80px, hide down / show up)
   useEffect(() => {
@@ -198,14 +199,50 @@ export function WelcomeSections1To3() {
             />
           </Link>
 
-          <nav className="hidden items-center gap-7 text-xs font-medium text-white/80 md:flex">
-            <Link href="#about" className="transition hover:text-white">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 rounded-full bg-white/10 p-1 backdrop-blur-md md:flex"
+          >
+            <Link
+              href="#about"
+              onClick={() => setActiveNav("workers")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                activeNav === "workers"
+                  ? "bg-[#A3EA75] font-semibold text-[#0A0A0A]"
+                  : "text-white/85 hover:text-white"
+              }`}
+            >
+              {activeNav === "workers" ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0A0A0A]" />
+              ) : null}
               Find work
             </Link>
-            <Link href="#roles" className="transition hover:text-white">
+            <Link
+              href="#roles"
+              onClick={() => setActiveNav("agencies")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                activeNav === "agencies"
+                  ? "bg-[#A3EA75] font-semibold text-[#0A0A0A]"
+                  : "text-white/85 hover:text-white"
+              }`}
+            >
+              {activeNav === "agencies" ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0A0A0A]" />
+              ) : null}
               Hire crew
             </Link>
-            <Link href="/blog" className="transition hover:text-white">
+            <Link
+              href="/blog"
+              onClick={() => setActiveNav("blog")}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+                activeNav === "blog"
+                  ? "bg-[#A3EA75] font-semibold text-[#0A0A0A]"
+                  : "text-white/85 hover:text-white"
+              }`}
+            >
+              {activeNav === "blog" ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0A0A0A]" />
+              ) : null}
               Blog
             </Link>
           </nav>
