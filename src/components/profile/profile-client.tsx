@@ -3,11 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AppShell, resetCachedClientRole } from "@/components/layout/app-shell";
+import { WorkerProfileCard } from "@/components/profile/worker-profile-card";
 import { CitySelect } from "@/components/ui/city-select";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
 import { NetworkSummaryCard } from "@/components/social/network-summary-card";
+import {
+  LANGUAGE_OPTIONS,
+  resolveCardContact,
+  SKILL_OPTIONS,
+} from "@/lib/profile/contact-reveal";
 import type { AppSession } from "@/lib/auth/session";
 import type { OrgRole, OrgStatus } from "@/types/database";
 
@@ -16,8 +22,11 @@ export interface ProfilePageData {
   email: string;
   city: string;
   dob: string;
+  bio: string;
   skills: string[];
+  languages: string[];
   avatarUrl: string | null;
+  ageVerified: boolean;
   createdAt: string | null;
   phone: string;
   phoneShareConsent: boolean;
@@ -35,19 +44,6 @@ export interface ProfilePageData {
     third: { label: string; value: number };
   };
 }
-
-const SKILL_OPTIONS = [
-  "Banquet Service",
-  "Registration Desk",
-  "Ushering",
-  "Stage Runner",
-  "Hospitality",
-  "Catering",
-  "Logistics",
-  "Crowd Control",
-  "Photography",
-  "First Aid",
-] as const;
 
 const ORG_ROLE_LABELS: Record<OrgRole, string> = {
   owner: "Owner",
@@ -95,7 +91,12 @@ export function ProfileClient({
   const [displayName, setDisplayName] = useState(initialData.displayName);
   const [city, setCity] = useState(initialData.city);
   const [dob, setDob] = useState(initialData.dob);
+  const [bio, setBio] = useState(initialData.bio);
   const [skills, setSkills] = useState<string[]>(initialData.skills);
+  const [languages, setLanguages] = useState<string[]>(initialData.languages);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialData.avatarUrl);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [phone, setPhone] = useState(initialData.phone.replace(/^\+91/, ""));
   const [phoneConsent, setPhoneConsent] = useState(initialData.phoneShareConsent);
   const [orgName, setOrgName] = useState(initialData.org?.name ?? "");
@@ -108,15 +109,90 @@ export function ProfileClient({
   const initials = getInitials(displayName, initialData.email);
   const memberSince = formatMemberSince(initialData.createdAt);
   const orgStatusInfo = initialData.org ? ORG_STATUS_BADGE[initialData.org.status] : null;
+  const previewContact = resolveCardContact({ status: "applied" });
 
   function toggleSkill(skill: string) {
     setSkills((prev) =>
       prev.includes(skill)
         ? prev.filter((item) => item !== skill)
         : prev.length < 15
-        ? [...prev, skill]
-        : prev
+          ? [...prev, skill]
+          : prev
     );
+  }
+
+  function toggleLanguage(lang: string) {
+    setLanguages((prev) =>
+      prev.includes(lang)
+        ? prev.filter((item) => item !== lang)
+        : prev.length < 10
+          ? [...prev, lang]
+          : prev
+    );
+  }
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Upload a JPG, PNG, or WebP photo.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Photo must be 5 MB or smaller.");
+      return;
+    }
+
+    setError(null);
+    setSavedMsg(null);
+    setPhotoUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/profile/photo", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        avatarUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.avatarUrl) {
+        setError(data.error ?? "Could not upload your photo.");
+        return;
+      }
+      setAvatarUrl(data.avatarUrl);
+      setSavedMsg("Profile photo converted to WebP and updated.");
+      router.refresh();
+    } catch {
+      setError("Network error while uploading photo. Please try again.");
+    } finally {
+      setPhotoUploading(false);
+    }
+  }
+
+  async function handlePhotoRemove() {
+    setError(null);
+    setSavedMsg(null);
+    setPhotoUploading(true);
+    try {
+      const res = await fetch("/api/profile/photo", { method: "DELETE" });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "Could not remove photo.");
+        return;
+      }
+      setAvatarUrl(null);
+      setSavedMsg("Profile photo removed.");
+      router.refresh();
+    } catch {
+      setError("Network error while removing photo.");
+    } finally {
+      setPhotoUploading(false);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -133,7 +209,9 @@ export function ProfileClient({
           displayName,
           city,
           dob: isWorker ? dob : "",
+          bio: isWorker ? bio : "",
           skills: isWorker ? skills : [],
+          languages: isWorker ? languages : [],
           phone,
           phoneShareConsent: phoneConsent,
           orgName: isAgency && isOrgOwner ? orgName : "",
@@ -172,19 +250,19 @@ export function ProfileClient({
 
   const quickLinks = isAgency
     ? [
-        { href: "/agency", label: "Agency home" },
-        { href: "/agency/events", label: "Manage events" },
-        { href: "/agency/events/new", label: "+ Post event" },
-        { href: "/chats", label: "Event chats" },
-      ]
+      { href: "/agency", label: "Agency home" },
+      { href: "/agency/events", label: "Manage events" },
+      { href: "/agency/events/new", label: "+ Post event" },
+      { href: "/chats", label: "Event chats" },
+    ]
     : isLeader
-    ? [
+      ? [
         { href: "/leader/team", label: "My team" },
         { href: "/leader/scan", label: "QR scanner" },
         { href: "/leader/issues", label: "Issues" },
         { href: "/chats", label: "Event chats" },
       ]
-    : [
+      : [
         { href: "/schedule", label: "My shifts" },
         { href: "/applications", label: "Applications" },
         { href: "/payments", label: "Payments" },
@@ -197,8 +275,8 @@ export function ProfileClient({
       ? `Organiser · ${ORG_ROLE_LABELS[initialData.org.memberRole]}`
       : "Organiser"
     : isLeader
-    ? "Team Leader"
-    : "Crew Member";
+      ? "Team Leader"
+      : "Crew Member";
 
   return (
     <AppShell
@@ -208,65 +286,132 @@ export function ProfileClient({
         isAgency
           ? "Manage your agency identity, verification status, and account details."
           : isLeader
-          ? "Manage your team leader profile and shift tools."
-          : "Keep your crew details, skills, and contact preferences up to date."
+            ? "Manage your team leader profile and shift tools."
+            : "Keep your crew details, skills, and contact preferences up to date."
       }
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr] lg:items-start">
-        {/* Left Column — Identity, Live Stats & Quick Actions */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[364px_1fr] lg:items-start">
+        {/* Left Column — Live Profile Card Preview (Workers) or Identity Card (Agency/Leader) */}
         <aside className="space-y-3">
-          <Card variant="dark" className="space-y-4 p-5">
-            <div className="flex items-center gap-3.5">
-              {initialData.avatarUrl ? (
-                <Image
-                  src={initialData.avatarUrl}
-                  alt={displayName || "Profile avatar"}
-                  width={56}
-                  height={56}
-                  unoptimized
-                  className="h-14 w-14 shrink-0 rounded-full border border-white/15 object-cover"
-                />
-              ) : (
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--accent-volt)] font-display text-lg font-semibold text-[var(--surface-obsidian)]">
-                  {initials}
-                </div>
-              )}
+          {isWorker ? (
+            <div className="space-y-2.5">
+              <div className="space-y-0.5 px-1">
+                <p className="text-xs font-medium text-[var(--text-ink)]">
+                  Your card preview
+                </p>
+                <p className="text-[11px] text-[var(--text-ash)]">
+                  Before selection, organisers see this card with your mobile number &amp; email blurred. They unlock automatically after you are selected.
+                </p>
+              </div>
 
-              <div className="min-w-0 flex-1 space-y-1">
-                <h2 className="truncate font-display text-lg font-medium text-white">
-                  {displayName || (isAgency ? "Agency Organiser" : "Crewor Member")}
-                </h2>
-                <p className="truncate text-xs text-white/70">{initialData.email}</p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[10px] font-medium text-[var(--accent-volt)]">
-                    {roleLabel}
-                  </span>
-                  {session.isAdmin ? (
-                    <span className="rounded-full bg-[var(--accent-mint)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--surface-obsidian)]">
-                      Admin
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoUpload}
+                className="sr-only"
+                aria-label="Upload profile photo"
+              />
+
+              <WorkerProfileCard
+                name={displayName || "Crew Member"}
+                city={city || undefined}
+                bio={bio}
+                avatarUrl={avatarUrl}
+                skills={skills}
+                languages={languages}
+                ageVerified={initialData.ageVerified || Boolean(dob)}
+                eventsCount={initialData.stats.second.value}
+                hoursCount={initialData.stats.second.value * 6}
+                reliabilityLabel={initialData.stats.second.value > 0 ? "Verified" : "New"}
+                contact={previewContact}
+                topMeta={memberSince ? `Since ${memberSince}` : undefined}
+                footer={
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={photoUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex-1 rounded-full bg-[var(--surface-obsidian)] px-4 py-2.5 text-xs font-medium text-white transition hover:opacity-90 disabled:opacity-60"
+                    >
+                      {photoUploading
+                        ? "Uploading WebP..."
+                        : avatarUrl
+                          ? "Change photo"
+                          : "Upload photo"}
+                    </button>
+                    {avatarUrl ? (
+                      <button
+                        type="button"
+                        disabled={photoUploading}
+                        onClick={handlePhotoRemove}
+                        className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)] disabled:opacity-60"
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                }
+              />
+
+              <p className="px-1 text-center text-[11px] text-[var(--text-ash)]">
+                JPG, PNG, or WebP up to 5 MB. Automatically cropped &amp; saved as WebP.
+              </p>
+            </div>
+          ) : (
+            <Card variant="dark" className="space-y-4 p-5">
+              <div className="flex items-center gap-3.5">
+                {avatarUrl ? (
+                  <Image
+                    src={avatarUrl}
+                    alt={displayName || "Profile avatar"}
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="h-14 w-14 shrink-0 rounded-full border border-white/15 object-cover"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--accent-volt)] font-display text-lg font-semibold text-[var(--surface-obsidian)]">
+                    {initials}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 className="truncate font-display text-lg font-medium text-white">
+                    {displayName || (isAgency ? "Agency Organiser" : "Crewor Member")}
+                  </h2>
+                  <p className="truncate text-xs text-white/70">{initialData.email}</p>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    <span className="rounded-full bg-white/12 px-2.5 py-0.5 text-[10px] font-medium text-[var(--accent-volt)]">
+                      {roleLabel}
                     </span>
-                  ) : null}
+                    {session.isAdmin ? (
+                      <span className="rounded-full bg-[var(--accent-mint)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--surface-obsidian)]">
+                        Admin
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-white/70">
-              <span>{city || (isAgency ? initialData.org?.city : "City not set") || "City not set"}</span>
-              {memberSince ? <span>Joined {memberSince}</span> : null}
-            </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-white/70">
+                <span>{city || (isAgency ? initialData.org?.city : "City not set") || "City not set"}</span>
+                {memberSince ? <span>Joined {memberSince}</span> : null}
+              </div>
 
-            {/* Live role-specific counts */}
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {[initialData.stats.first, initialData.stats.second, initialData.stats.third].map(
-                (stat) => (
-                  <div key={stat.label} className="rounded-[12px] bg-white/8 p-2.5">
-                    <p className="font-display text-xl font-medium text-white">{stat.value}</p>
-                    <p className="text-[10px] text-white/65">{stat.label}</p>
-                  </div>
-                )
-              )}
-            </div>
-          </Card>
+              {/* Live role-specific counts */}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[initialData.stats.first, initialData.stats.second, initialData.stats.third].map(
+                  (stat) => (
+                    <div key={stat.label} className="rounded-[12px] bg-white/8 p-2.5">
+                      <p className="font-display text-xl font-medium text-white">{stat.value}</p>
+                      <p className="text-[10px] text-white/65">{stat.label}</p>
+                    </div>
+                  )
+                )}
+              </div>
+            </Card>
+          )}
 
           {/* Organiser Verification Status Card */}
           {isAgency && initialData.org && orgStatusInfo ? (
@@ -279,8 +424,8 @@ export function ProfileClient({
                 {initialData.org.status === "verified"
                   ? "Your agency is verified and can publish shifts directly to the public feed."
                   : initialData.org.status === "suspended"
-                  ? "Your agency is currently suspended. Reach out to support for review."
-                  : "Your agency is pending admin verification. Verified agencies can publish public shifts."}
+                    ? "Your agency is currently suspended. Reach out to support for review."
+                    : "Your agency is pending admin verification. Verified agencies can publish public shifts."}
               </p>
             </Card>
           ) : null}
@@ -385,57 +530,113 @@ export function ProfileClient({
                 </Field>
               </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-ink)]">
-                <input
-                  type="checkbox"
-                  checked={phoneConsent}
-                  onChange={(e) => setPhoneConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[var(--surface-obsidian)]"
-                />
-                <span>
-                  {isWorker
-                    ? "Share my phone number only after I am selected and explicitly agree."
-                    : "Allow confirmed team leaders to view my phone number for event coordination."}
-                </span>
-              </label>
+              {isWorker ? (
+                <Field
+                  label="Short bio on your card"
+                  hint={`${bio.length}/160 · Shown to organisers when you apply`}
+                >
+                  <textarea
+                    rows={2}
+                    maxLength={160}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="e.g. Hospitality & registration desk crew. Punctual and fluent in English & Hindi."
+                    className={`${inputClassName} resize-none`}
+                  />
+                </Field>
+              ) : null}
+
+              {isWorker ? (
+                <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs leading-relaxed text-[var(--text-ash)]">
+                  <span className="font-medium text-[var(--text-ink)]">Contact privacy rule: </span>
+                  Your mobile number and email stay blurred to organisers before selection and become visible only after your application is selected for their event.
+                </div>
+              ) : (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3 text-xs text-[var(--text-ink)]">
+                  <input
+                    type="checkbox"
+                    checked={phoneConsent}
+                    onChange={(e) => setPhoneConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 accent-[var(--surface-obsidian)]"
+                  />
+                  <span>
+                    Allow confirmed team leaders to view my phone number for event coordination.
+                  </span>
+                </label>
+              )}
             </Card>
 
-            {/* Worker ONLY — Skills */}
+            {/* Worker ONLY — Skills & Languages */}
             {isWorker ? (
-              <Card variant="paper" className="space-y-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-display text-lg font-medium text-[var(--text-ink)]">
-                      Skills & roles
-                    </h3>
-                    <p className="text-xs text-[var(--text-ash)]">
-                      Tap the roles you enjoy — helps agencies shortlist you faster.
-                    </p>
+              <>
+                <Card variant="paper" className="space-y-3 p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-lg font-medium text-[var(--text-ink)]">
+                        Skills & roles
+                      </h3>
+                      <p className="text-xs text-[var(--text-ash)]">
+                        Tap the roles you enjoy — helps agencies shortlist you faster.
+                      </p>
+                    </div>
+                    <Badge tone="neutral">{skills.length}/15</Badge>
                   </div>
-                  <Badge tone="neutral">{skills.length}/15</Badge>
-                </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {SKILL_OPTIONS.map((skill) => {
-                    const selected = skills.includes(skill);
-                    return (
-                      <button
-                        key={skill}
-                        type="button"
-                        onClick={() => toggleSkill(skill)}
-                        aria-pressed={selected}
-                        className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${
-                          selected
+                  <div className="flex flex-wrap gap-2">
+                    {SKILL_OPTIONS.map((skill) => {
+                      const selected = skills.includes(skill);
+                      return (
+                        <button
+                          key={skill}
+                          type="button"
+                          onClick={() => toggleSkill(skill)}
+                          aria-pressed={selected}
+                          className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${selected
                             ? "border-[var(--surface-obsidian)] bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
                             : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]/40"
-                        }`}
-                      >
-                        {selected ? `${skill} ✓` : skill}
-                      </button>
-                    );
-                  })}
-                </div>
-              </Card>
+                            }`}
+                        >
+                          {selected ? `${skill} ✓` : skill}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+
+                <Card variant="paper" className="space-y-3 p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-lg font-medium text-[var(--text-ink)]">
+                        Languages spoken
+                      </h3>
+                      <p className="text-xs text-[var(--text-ash)]">
+                        Displayed on your profile card so event teams can match guest-facing roles.
+                      </p>
+                    </div>
+                    <Badge tone="neutral">{languages.length}/10</Badge>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {LANGUAGE_OPTIONS.map((lang) => {
+                      const selected = languages.includes(lang);
+                      return (
+                        <button
+                          key={lang}
+                          type="button"
+                          onClick={() => toggleLanguage(lang)}
+                          aria-pressed={selected}
+                          className={`rounded-full border px-3.5 py-2 text-xs font-medium transition ${selected
+                            ? "border-[var(--surface-obsidian)] bg-[var(--accent-volt)] text-[var(--text-ink)]"
+                            : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]/40"
+                            }`}
+                        >
+                          {selected ? `${lang} ✓` : lang}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Card>
+              </>
             ) : null}
 
             {/* Organiser ONLY — Organisation Details */}
