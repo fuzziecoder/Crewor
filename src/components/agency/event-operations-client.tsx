@@ -111,6 +111,7 @@ export function EventOperationsClient({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EventAppStatus>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Tasks state (assignable ONLY to accepted members of THIS event)
@@ -285,6 +286,50 @@ export function EventOperationsClient({
     return map;
   }, [acceptedMembers]);
 
+  async function handleExportExcel() {
+    setExporting(true);
+    try {
+      const res = await fetch("/api/agency/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventId,
+          eventTitle,
+          includePhone: false,
+          columns: ["name", "role", "city", "status", "languages", "experience"],
+          rows: filteredApplicants.map((a) => ({
+            name: a.name,
+            role: a.roleTitle,
+            city: a.city,
+            status: a.status,
+            languages: a.languages,
+            experience: a.experience,
+          })),
+        }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        showNotice(errBody?.error || "Could not export Excel file. Please try again.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeName = eventId.replace(/[^a-z0-9-_]/gi, "") || "event";
+      a.download = `crewor-${safeName}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showNotice(`Exported ${filteredApplicants.length} row(s) to Excel.`);
+    } catch {
+      showNotice("Could not export Excel file. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const tabs: Array<{ id: OpTab; label: string; count?: number }> = [
     { id: "applications", label: "Applications", count: applicants.length },
     { id: "tasks", label: "Tasks", count: acceptedMembers.length },
@@ -393,12 +438,14 @@ export function EventOperationsClient({
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
-              <a
-                href={`/api/agency/export?eventId=${encodeURIComponent(eventId)}`}
-                className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]"
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={exporting}
+                className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)] disabled:opacity-60"
               >
-                Export CSV
-              </a>
+                {exporting ? "Exporting..." : "Export to Excel"}
+              </button>
             </div>
 
             {selectedIds.length > 0 ? (
