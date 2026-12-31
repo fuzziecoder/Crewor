@@ -60,8 +60,11 @@ export default function NewEventPage() {
   const [payType, setPayType] = useState<(typeof PAY_TYPES)[number]["value"]>("paid");
   const [payAmountInr, setPayAmountInr] = useState("");
   const [shiftDate, setShiftDate] = useState("");
-  const [shiftStartTime, setShiftStartTime] = useState("17:00");
-  const [shiftEndTime, setShiftEndTime] = useState("22:30");
+  const [shiftStartTime, setShiftStartTime] = useState("08:00");
+  const [shiftEndTime, setShiftEndTime] = useState("22:00");
+  const [extraShifts, setExtraShifts] = useState<
+    Array<{ date: string; startTime: string; endTime: string }>
+  >([]);
   const [dressCode, setDressCode] = useState("");
   const [dressCodeMode, setDressCodeMode] = useState<string>("");
   const [formFields, setFormFields] = useState<FormFieldConfig[]>(() =>
@@ -118,6 +121,43 @@ export default function NewEventPage() {
     setTab("manual");
   }
 
+  function addNextDayShift() {
+    const last =
+      extraShifts.length > 0
+        ? extraShifts[extraShifts.length - 1]!
+        : { date: shiftDate, startTime: shiftStartTime, endTime: shiftEndTime };
+    let nextDate = "";
+    if (last.date) {
+      const d = new Date(`${last.date}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        d.setDate(d.getDate() + 1);
+        nextDate = d.toISOString().slice(0, 10);
+      }
+    }
+    setExtraShifts((prev) => [
+      ...prev,
+      {
+        date: nextDate,
+        startTime: last.startTime || "08:00",
+        endTime: last.endTime || "22:00",
+      },
+    ]);
+  }
+
+  function updateExtraShift(
+    index: number,
+    key: "date" | "startTime" | "endTime",
+    value: string
+  ) {
+    setExtraShifts((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, [key]: value } : row))
+    );
+  }
+
+  function removeExtraShift(index: number) {
+    setExtraShifts((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
   async function submitEvent(publish: boolean) {
     setError(null);
     setSuccessMsg(null);
@@ -139,6 +179,12 @@ export default function NewEventPage() {
           shiftDate,
           shiftStartTime,
           shiftEndTime,
+          shifts: [
+            ...(shiftDate && shiftStartTime && shiftEndTime
+              ? [{ date: shiftDate, startTime: shiftStartTime, endTime: shiftEndTime }]
+              : []),
+            ...extraShifts.filter((s) => s.date && s.startTime && s.endTime),
+          ],
           dressCode,
           benefits,
           formFields,
@@ -403,7 +449,7 @@ export default function NewEventPage() {
                 </Field>
               ) : null}
 
-              <Field label="Event date">
+              <Field label="Day 1 date">
                 <input
                   type="date"
                   value={shiftDate}
@@ -429,6 +475,63 @@ export default function NewEventPage() {
                   className={inputClassName}
                 />
               </Field>
+
+              {extraShifts.map((s, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 gap-3 rounded-[12px] bg-[var(--surface-bone)] p-3 sm:col-span-2 sm:grid-cols-3 lg:col-span-3"
+                >
+                  <Field label={`Day ${idx + 2} date`}>
+                    <input
+                      type="date"
+                      value={s.date}
+                      onChange={(e) => updateExtraShift(idx, "date", e.target.value)}
+                      className={inputClassName}
+                    />
+                  </Field>
+                  <Field label="Start time">
+                    <input
+                      type="time"
+                      value={s.startTime}
+                      onChange={(e) => updateExtraShift(idx, "startTime", e.target.value)}
+                      className={inputClassName}
+                    />
+                  </Field>
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <Field label="End time">
+                        <input
+                          type="time"
+                          value={s.endTime}
+                          onChange={(e) => updateExtraShift(idx, "endTime", e.target.value)}
+                          className={inputClassName}
+                        />
+                      </Field>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeExtraShift(idx)}
+                      aria-label={`Remove day ${idx + 2}`}
+                      className="mb-1 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-2.5 py-2 text-xs text-red-700"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2 lg:col-span-3">
+                <button
+                  type="button"
+                  onClick={addNextDayShift}
+                  className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                >
+                  + Add another day (2-day, 3-day+)
+                </button>
+                <span className="text-[11px] text-[var(--text-ash)]">
+                  {extraShifts.length + 1} day{extraShifts.length > 0 ? "s" : ""} configured
+                </span>
+              </div>
 
               <div className="sm:col-span-2 lg:col-span-3">
                 <Field label="Dress code (optional)">

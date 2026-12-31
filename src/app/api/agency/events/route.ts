@@ -81,6 +81,17 @@ const manualEventPayloadSchema = z
     shiftDate: z.string().trim().optional().default(""),
     shiftStartTime: z.string().trim().optional().default(""),
     shiftEndTime: z.string().trim().optional().default(""),
+    shifts: z
+      .array(
+        z.object({
+          date: z.string().trim().min(1),
+          startTime: z.string().trim().min(1),
+          endTime: z.string().trim().min(1),
+        })
+      )
+      .max(30)
+      .optional()
+      .default([]),
     dressCode: z.string().trim().max(120).optional().default(""),
     benefits: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
     formFields: z.array(formFieldPayloadSchema).max(40).optional().default([]),
@@ -265,23 +276,43 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Optional shift schedule
-    if (parsed.data.shiftDate && parsed.data.shiftStartTime && parsed.data.shiftEndTime) {
-      const startAt = new Date(`${parsed.data.shiftDate}T${parsed.data.shiftStartTime}:00+05:30`);
-      const endAt = new Date(`${parsed.data.shiftDate}T${parsed.data.shiftEndTime}:00+05:30`);
-      if (!Number.isNaN(startAt.getTime()) && !Number.isNaN(endAt.getTime())) {
+    // 4. Multi-day / single-day shift schedule
+    const shiftList =
+      parsed.data.shifts.length > 0
+        ? parsed.data.shifts
+        : parsed.data.shiftDate && parsed.data.shiftStartTime && parsed.data.shiftEndTime
+        ? [
+            {
+              date: parsed.data.shiftDate,
+              startTime: parsed.data.shiftStartTime,
+              endTime: parsed.data.shiftEndTime,
+            },
+          ]
+        : [];
+
+    const shiftInserts = shiftList
+      .map((s, idx) => {
+        const startAt = new Date(`${s.date}T${s.startTime}:00+05:30`);
+        const endAt = new Date(`${s.date}T${s.endTime}:00+05:30`);
+        if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) return null;
         if (endAt <= startAt) {
-          // Handle overnight shift crossing midnight
           endAt.setDate(endAt.getDate() + 1);
         }
-        await supabase.from("shifts").insert({
+        return {
           event_id: eventRow.id,
           position_id: positionRow.id,
-          label: `${parsed.data.shiftStartTime} – ${parsed.data.shiftEndTime}`,
+          label:
+            shiftList.length > 1
+              ? `Day ${idx + 1} · ${s.startTime} – ${s.endTime}`
+              : `${s.startTime} – ${s.endTime}`,
           start_at: startAt.toISOString(),
           end_at: endAt.toISOString(),
-        });
-      }
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    if (shiftInserts.length > 0) {
+      await supabase.from("shifts").insert(shiftInserts);
     }
 
     // 5. Optional benefits
