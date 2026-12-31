@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Card } from "@/components/ui/primitives";
+import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { getAppSession } from "@/lib/auth/session";
-import { DEMO_EVENTS } from "@/lib/data/demo-data";
 import { createClient } from "@/lib/supabase/server";
 
 interface AgencyEventCard {
@@ -13,6 +12,7 @@ interface AgencyEventCard {
   dateLabel: string;
   confirmedCount: number;
   headcount: number;
+  applicationCount: number;
   status: string;
 }
 
@@ -22,104 +22,100 @@ export default async function AgencyDashboardPage() {
 
   const supabase = await createClient();
   let orgEvents: AgencyEventCard[] = [];
+  let orgName = session.orgName ?? "Agency Home";
+  let orgStatus = "pending";
 
-  try {
-    const { data: memberships } = await supabase
-      .from("memberships")
-      .select("org_id")
-      .eq("user_id", session.userId)
-      .limit(1);
+  const { data: memberships } = await supabase
+    .from("memberships")
+    .select("org_id, organisations(name, status)")
+    .eq("user_id", session.userId)
+    .limit(1);
 
-    const orgId = memberships?.[0]?.org_id;
-    if (orgId) {
-      const { data: rows } = await supabase
-        .from("events")
-        .select("id, title, city, status, created_at, positions(headcount, confirmed_count)")
-        .eq("org_id", orgId)
-        .order("created_at", { ascending: false })
-        .limit(6);
+  const orgId = memberships?.[0]?.org_id;
+  const rawOrg = memberships?.[0]?.organisations as
+    | { name?: string; status?: string }
+    | Array<{ name?: string; status?: string }>
+    | null
+    | undefined;
+  const orgObj = Array.isArray(rawOrg) ? rawOrg[0] : rawOrg;
+  if (orgObj?.name) orgName = orgObj.name;
+  if (orgObj?.status) orgStatus = orgObj.status;
 
-      if (rows && rows.length > 0) {
-        orgEvents = rows.map((row) => {
-          const positions = Array.isArray(row.positions) ? row.positions : [];
-          const headcount = positions.reduce(
-            (sum: number, p: { headcount?: number | null }) => sum + (Number(p?.headcount) || 0),
-            0
-          );
-          const confirmedCount = positions.reduce(
-            (sum: number, p: { confirmed_count?: number | null }) => sum + (Number(p?.confirmed_count) || 0),
-            0
-          );
-          return {
-            id: String(row.id),
-            title: String(row.title),
-            city: String(row.city),
-            dateLabel: new Date(row.created_at).toLocaleDateString("en-IN", {
-              day: "numeric",
-              month: "short",
-            }),
-            confirmedCount,
-            headcount,
-            status: String(row.status),
-          };
-        });
-      }
-    }
-  } catch {
-    // Fall back gracefully to demo preview cards if DB query fails
+  if (orgId) {
+    // Strictly owned events ONLY — show ALL events created by this agency
+    const { data: rows } = await supabase
+      .from("events")
+      .select(
+        "id, title, city, status, created_at, positions(headcount, confirmed_count), applications(id)"
+      )
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false });
+
+    orgEvents = (rows ?? []).map((row) => {
+      const positions = Array.isArray(row.positions) ? row.positions : [];
+      const applications = Array.isArray(row.applications) ? row.applications : [];
+      const headcount = positions.reduce(
+        (sum: number, p: { headcount?: number | null }) => sum + (Number(p?.headcount) || 0),
+        0
+      );
+      const confirmedCount = positions.reduce(
+        (sum: number, p: { confirmed_count?: number | null }) => sum + (Number(p?.confirmed_count) || 0),
+        0
+      );
+      return {
+        id: String(row.id),
+        title: String(row.title),
+        city: String(row.city),
+        dateLabel: new Date(row.created_at).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
+        confirmedCount,
+        headcount,
+        applicationCount: applications.length,
+        status: String(row.status),
+      };
+    });
   }
 
-  const events: AgencyEventCard[] =
-    orgEvents.length > 0
-      ? orgEvents
-      : DEMO_EVENTS.filter((e) => e.category !== "community")
-          .slice(0, 2)
-          .map((e) => ({
-            id: e.id,
-            title: e.title,
-            city: e.city,
-            dateLabel: e.dateLabel,
-            confirmedCount: e.confirmedCount,
-            headcount: e.headcount,
-            status: "published",
-          }));
-
-  const totalConfirmed = events.reduce((s, e) => s + e.confirmedCount, 0);
+  const totalConfirmed = orgEvents.reduce((s, e) => s + e.confirmedCount, 0);
+  const totalApplications = orgEvents.reduce((s, e) => s + e.applicationCount, 0);
 
   return (
     <AppShell
       role="agency"
-      title={session.orgName ?? "Agency Home"}
-      subtitle={session.orgCity ?? "Verified workspace"}
+      title={orgName}
+      subtitle={session.orgCity ?? "Agency workspace"}
       rightSlot={
         <Link
           href="/events"
           className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
         >
-          <span>Public events</span>
+          <span>Public feed</span>
           <span aria-hidden="true">→</span>
         </Link>
       }
     >
       <Card variant="dark" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium">Overview</p>
-          <Badge tone="mint">Verified</Badge>
+          <p className="text-sm font-medium">Your Agency Overview</p>
+          <Badge tone={orgStatus === "verified" ? "mint" : "lime"}>
+            {orgStatus === "verified" ? "Verified" : "Pending review"}
+          </Badge>
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-[12px] bg-white/10 p-2.5">
-            <p className="font-display text-xl">{events.length}</p>
-            <p className="text-[11px] opacity-75">Events</p>
+            <p className="font-display text-xl">{orgEvents.length}</p>
+            <p className="text-[11px] opacity-75">Your Events</p>
+          </div>
+          <div className="rounded-[12px] bg-white/10 p-2.5">
+            <p className="font-display text-xl">{totalApplications}</p>
+            <p className="text-[11px] opacity-75">Applications</p>
           </div>
           <div className="rounded-[12px] bg-white/10 p-2.5">
             <p className="font-display text-xl">{totalConfirmed}</p>
             <p className="text-[11px] opacity-75">Confirmed</p>
-          </div>
-          <div className="rounded-[12px] bg-white/10 p-2.5">
-            <p className="font-display text-xl">
-              {events.filter((e) => e.status === "published").length}
-            </p>
-            <p className="text-[11px] opacity-75">Live</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
@@ -133,50 +129,67 @@ export default async function AgencyDashboardPage() {
             href="/agency/events"
             className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
           >
-            All events →
+            View all ({orgEvents.length}) →
           </Link>
         </div>
       </Card>
 
       <div className="space-y-2">
         <p className="text-xs font-medium text-[var(--text-ash)]">
-          Open an event to manage its applications, tasks, benefits, and payments.
+          Showing only events created by your agency ({orgEvents.length}).
         </p>
-        {events.map((evt) => (
-          <Card key={evt.id} variant="paper" className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-sm font-medium">{evt.title}</h2>
-                <p className="text-xs text-[var(--text-ash)]">
-                  {evt.city} · {evt.dateLabel} · {evt.confirmedCount}/{evt.headcount} accepted
-                </p>
-              </div>
-              <Badge tone={evt.status === "published" ? "lime" : "neutral"}>
-                {evt.status === "published" ? "Live" : evt.status}
-              </Badge>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+
+        {orgEvents.length === 0 ? (
+          <EmptyState
+            title="No events posted yet"
+            description="Create your first event to start receiving volunteer applications inside your private agency workspace."
+            action={
               <Link
-                href={`/agency/events/${evt.id}`}
-                className="inline-flex items-center rounded-full bg-[var(--surface-obsidian)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--text-on-dark)]"
+                href="/agency/events/new"
+                className="inline-flex items-center justify-center rounded-full bg-[var(--accent-volt)] px-4 py-2 text-xs font-semibold text-[var(--surface-obsidian)]"
               >
-                Manage event →
+                + Create your first event
               </Link>
-              <Link href={`/agency/events/${evt.id}?tab=applications`} className="underline">
-                Applications
-              </Link>
-              <Link href={`/agency/events/${evt.id}?tab=tasks`} className="underline">
-                Tasks
-              </Link>
-              <Link href={`/agency/events/${evt.id}?tab=benefits`} className="underline">
-                Benefits
-              </Link>
-              <Link href={`/agency/events/${evt.id}?tab=payments`} className="underline">
-                Payments
-              </Link>
-            </div>
-          </Card>
-        ))}
+            }
+          />
+        ) : (
+          orgEvents.map((evt) => (
+            <Card key={evt.id} variant="paper" className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-sm font-medium">{evt.title}</h2>
+                  <p className="text-xs text-[var(--text-ash)]">
+                    {evt.city} · {evt.dateLabel} · {evt.applicationCount} applications ·{" "}
+                    {evt.confirmedCount}/{evt.headcount} accepted
+                  </p>
+                </div>
+                <Badge tone={evt.status === "published" ? "lime" : "neutral"}>
+                  {evt.status === "published" ? "Live" : evt.status}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
+                <Link
+                  href={`/agency/events/${evt.id}`}
+                  className="inline-flex items-center rounded-full bg-[var(--surface-obsidian)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--text-on-dark)]"
+                >
+                  Manage event →
+                </Link>
+                <Link href={`/agency/events/${evt.id}?tab=applications`} className="underline">
+                  Applications ({evt.applicationCount})
+                </Link>
+                <Link href={`/agency/events/${evt.id}?tab=tasks`} className="underline">
+                  Tasks
+                </Link>
+                <Link href={`/agency/events/${evt.id}?tab=benefits`} className="underline">
+                  Benefits
+                </Link>
+                <Link href={`/agency/events/${evt.id}?tab=payments`} className="underline">
+                  Payments
+                </Link>
+              </div>
+            </Card>
+          ))
+        )}
       </div>
     </AppShell>
   );

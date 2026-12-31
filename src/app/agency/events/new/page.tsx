@@ -4,10 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { ApplicationFormBuilder } from "@/components/agency/form-builder";
 import { CitySelect } from "@/components/ui/city-select";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
 import { parseWhatsAppPost, type ParsedWhatsAppPost } from "@/lib/ai/parse-whatsapp";
 import { SAMPLE_WHATSAPP_POST } from "@/lib/data/demo-data";
+import {
+  DRESS_CODE_PRESETS,
+  buildFieldsFromTemplate,
+  type FormFieldConfig,
+} from "@/lib/forms/templates";
 
 const CATEGORIES = [
   { value: "weddings", label: "Weddings" },
@@ -57,6 +63,10 @@ export default function NewEventPage() {
   const [shiftStartTime, setShiftStartTime] = useState("17:00");
   const [shiftEndTime, setShiftEndTime] = useState("22:30");
   const [dressCode, setDressCode] = useState("");
+  const [dressCodeMode, setDressCodeMode] = useState<string>("");
+  const [formFields, setFormFields] = useState<FormFieldConfig[]>(() =>
+    buildFieldsFromTemplate("general")
+  );
   const [benefits, setBenefits] = useState<string[]>(["Meals provided"]);
   const [applyOpenAt, setApplyOpenAt] = useState("");
   const [applyCloseAt, setApplyCloseAt] = useState("");
@@ -131,6 +141,7 @@ export default function NewEventPage() {
           shiftEndTime,
           dressCode,
           benefits,
+          formFields,
           applyOpenAt,
           applyCloseAt,
           description,
@@ -421,12 +432,35 @@ export default function NewEventPage() {
 
               <div className="sm:col-span-2 lg:col-span-3">
                 <Field label="Dress code (optional)">
-                  <input
-                    value={dressCode}
-                    onChange={(e) => setDressCode(e.target.value)}
-                    placeholder="e.g. Black trousers, crisp white shirt, formal shoes"
-                    className={inputClassName}
-                  />
+                  <div className="space-y-2">
+                    <select
+                      value={dressCodeMode}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDressCodeMode(val);
+                        if (val !== "custom") {
+                          setDressCode(val);
+                        }
+                      }}
+                      className={inputClassName}
+                    >
+                      <option value="">No specific dress code</option>
+                      {DRESS_CODE_PRESETS.map((preset) => (
+                        <option key={preset} value={preset}>
+                          {preset}
+                        </option>
+                      ))}
+                      <option value="custom">Custom dress code...</option>
+                    </select>
+                    {dressCodeMode === "custom" ? (
+                      <input
+                        value={dressCode}
+                        onChange={(e) => setDressCode(e.target.value)}
+                        placeholder="Enter custom dress code"
+                        className={inputClassName}
+                      />
+                    ) : null}
+                  </div>
                 </Field>
               </div>
             </div>
@@ -505,6 +539,9 @@ export default function NewEventPage() {
               ) : null}
             </div>
           </Card>
+
+          {/* 5. Volunteer Application Requirements (Dynamic Form Builder) */}
+          <ApplicationFormBuilder fields={formFields} onChange={setFormFields} />
 
           <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <Button

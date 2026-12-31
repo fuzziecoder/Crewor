@@ -4,6 +4,43 @@ import { createClient } from "@/lib/supabase/server";
 import { containsAadhaarLikeNumber } from "@/lib/validation/auth";
 import { eventCategorySchema, payTypeSchema } from "@/lib/validation/events";
 
+import { BANNED_DOC_PATTERN } from "@/lib/forms/templates";
+
+const formFieldPayloadSchema = z.object({
+  fieldKey: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((v) => !BANNED_DOC_PATTERN.test(v), "Aadhaar/PAN fields are not allowed"),
+  label: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .refine((v) => !BANNED_DOC_PATTERN.test(v), "Aadhaar/PAN fields are not allowed"),
+  fieldType: z.enum([
+    "text",
+    "textarea",
+    "number",
+    "select",
+    "multiselect",
+    "boolean",
+    "date",
+    "file",
+    "photo",
+    "phone",
+  ]),
+  required: z.boolean().default(false),
+  description: z.string().trim().max(300).optional(),
+  placeholder: z.string().trim().max(160).optional(),
+  reason: z.string().trim().max(240).optional(),
+  options: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  maxFiles: z.number().int().min(1).max(5).optional(),
+  displayOrder: z.number().int().min(0).max(200).optional(),
+  isCustom: z.boolean().optional(),
+});
+
 const manualEventPayloadSchema = z
   .object({
     title: z
@@ -46,6 +83,7 @@ const manualEventPayloadSchema = z
     shiftEndTime: z.string().trim().optional().default(""),
     dressCode: z.string().trim().max(120).optional().default(""),
     benefits: z.array(z.string().trim().min(1).max(60)).max(12).optional().default([]),
+    formFields: z.array(formFieldPayloadSchema).max(40).optional().default([]),
     applyOpenAt: z.string().trim().optional().default(""),
     applyCloseAt: z.string().trim().optional().default(""),
     description: z
@@ -254,6 +292,29 @@ export async function POST(request: Request) {
           label,
         }))
       );
+    }
+
+    // 6. Optional dynamic application form fields
+    if (parsed.data.formFields.length > 0) {
+      const { error: ffErr } = await supabase.from("event_form_fields").insert(
+        parsed.data.formFields.map((f, idx) => ({
+          event_id: eventRow.id,
+          field_key: f.fieldKey,
+          label: f.label,
+          field_type: f.fieldType,
+          required: f.required,
+          description: f.description ?? null,
+          placeholder: f.placeholder ?? null,
+          reason: f.reason ?? null,
+          options: f.options ?? [],
+          display_order: f.displayOrder ?? idx,
+          is_custom: Boolean(f.isCustom),
+          validation_config: f.maxFiles ? { maxFiles: f.maxFiles } : {},
+        }))
+      );
+      if (ffErr) {
+        console.error("[agency/events] form fields insert failed:", ffErr.code, ffErr.message);
+      }
     }
 
     const message =

@@ -111,6 +111,8 @@ export function EventOperationsClient({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EventAppStatus>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
+  const [cardIndex, setCardIndex] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -438,14 +440,21 @@ export function EventOperationsClient({
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                disabled={exporting}
-                className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)] disabled:opacity-60"
-              >
-                {exporting ? "Exporting..." : "Export to Excel"}
-              </button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setViewMode((m) => (m === "cards" ? "list" : "cards"))}
+                >
+                  {viewMode === "cards" ? "List view" : "Swipe card view"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={handleExportExcel}
+                  disabled={exporting}
+                  className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)] disabled:opacity-60"
+                >
+                  {exporting ? "Exporting..." : "Export to Excel"}
+                </button>
             </div>
 
             {selectedIds.length > 0 ? (
@@ -475,6 +484,117 @@ export function EventOperationsClient({
               title="No applications for this event yet"
               description="When volunteers apply to this event, they will appear right here for review and assignment."
             />
+          ) : viewMode === "cards" ? (
+            (() => {
+              const safeIdx = Math.min(cardIndex, filteredApplicants.length - 1);
+              const app = filteredApplicants[safeIdx]!;
+              return (
+                <div className="mx-auto w-full max-w-md space-y-3">
+                  <Card variant="paper" className="space-y-4 p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] text-[var(--text-ash)]">
+                          Application {safeIdx + 1} of {filteredApplicants.length}
+                        </p>
+                        <h3 className="font-display text-xl font-medium text-[var(--text-ink)]">
+                          {app.name}
+                        </h3>
+                        <p className="text-xs text-[var(--text-ash)]">{app.roleTitle}</p>
+                      </div>
+                      <Badge tone={STATUS_BADGE_TONE[app.status]}>{app.status}</Badge>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5 rounded-[14px] bg-[var(--surface-bone)] p-3 text-xs">
+                      <div>
+                        <p className="text-[11px] text-[var(--text-ash)]">City</p>
+                        <p className="font-medium">{app.city}</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-[var(--text-ash)]">Languages</p>
+                        <p className="font-medium">{app.languages}</p>
+                      </div>
+                      <div className="col-span-2">
+                        <p className="text-[11px] text-[var(--text-ash)]">Experience</p>
+                        <p className="font-medium">{app.experience}</p>
+                      </div>
+                    </div>
+
+                    {/* Swipe-style quick action buttons: Reject, Waitlist, Shortlist, Accept */}
+                    <div className="grid grid-cols-4 gap-2 pt-1">
+                      <button
+                        type="button"
+                        aria-label={`Reject ${app.name}`}
+                        onClick={() => {
+                          updateStatus([app.id], "rejected");
+                          setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
+                        }}
+                        className="flex flex-col items-center gap-1 rounded-[14px] border border-red-200 bg-red-50 py-2.5 text-xs font-semibold text-red-700 transition hover:bg-red-100"
+                      >
+                        <span className="text-base">✕</span>
+                        <span className="text-[10px]">Reject</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Waitlist ${app.name}`}
+                        onClick={() => {
+                          updateStatus([app.id], "waitlisted");
+                          setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
+                        }}
+                        className="flex flex-col items-center gap-1 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] py-2.5 text-xs font-semibold text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                      >
+                        <span className="text-base">◷</span>
+                        <span className="text-[10px]">Waitlist</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Shortlist ${app.name}`}
+                        onClick={() => {
+                          updateStatus([app.id], "shortlisted");
+                          setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
+                        }}
+                        className="flex flex-col items-center gap-1 rounded-[14px] border border-amber-200 bg-amber-50 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                      >
+                        <span className="text-base">★</span>
+                        <span className="text-[10px]">Shortlist</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Accept ${app.name}`}
+                        onClick={() => {
+                          updateStatus([app.id], "accepted");
+                          setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
+                        }}
+                        className="flex flex-col items-center gap-1 rounded-[14px] bg-[var(--accent-volt)] py-2.5 text-xs font-semibold text-[var(--surface-obsidian)] transition hover:brightness-95"
+                      >
+                        <span className="text-base">✓</span>
+                        <span className="text-[10px]">Accept</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      <button
+                        type="button"
+                        disabled={safeIdx === 0}
+                        onClick={() => setCardIndex((i) => Math.max(0, i - 1))}
+                        className="font-medium text-[var(--text-ash)] disabled:opacity-40"
+                      >
+                        ← Previous
+                      </button>
+                      <button
+                        type="button"
+                        disabled={safeIdx >= filteredApplicants.length - 1}
+                        onClick={() =>
+                          setCardIndex((i) => Math.min(filteredApplicants.length - 1, i + 1))
+                        }
+                        className="font-medium text-[var(--text-ink)] disabled:opacity-40"
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </Card>
+                </div>
+              );
+            })()
           ) : (
             <div className="space-y-2">
               {filteredApplicants.map((app) => {

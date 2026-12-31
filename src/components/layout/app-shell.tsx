@@ -18,7 +18,7 @@ const NAV_BY_ROLE: Record<AppRole, NavItem[]> = {
     { href: "/events", label: "Home", icon: "home" },
     { href: "/map", label: "Map", icon: "map" },
     { href: "/chats", label: "Chat", icon: "chat" },
-    { href: "/saved", label: "Saved", icon: "saved" },
+    { href: "/schedule", label: "Shifts", icon: "events" },
   ],
   agency: [
     { href: "/agency", label: "Home", icon: "home" },
