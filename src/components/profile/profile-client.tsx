@@ -498,6 +498,40 @@ export function ProfileClient({
           {/* Following (workers) / Followers & follow-back (agencies/leaders) */}
           <NetworkSummaryCard role={session.role} />
 
+          {/* Crew Tools & Features */}
+          <Card variant="paper" className="space-y-3 p-5">
+            <h3 className="font-display text-lg font-medium text-[var(--text-ink)]">
+              Tools & preferences
+            </h3>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[
+                { href: "/passport", label: "Work Passport" },
+                { href: "/squads", label: "Squads" },
+                { href: "/notifications", label: "Notifications" },
+                { href: "/safety", label: "Safety Mode" },
+                { href: "/settings/language", label: "Language (EN/TA/HI)" },
+                ...(isAgency
+                  ? [
+                      { href: "/agency/applications", label: "Applications" },
+                      { href: "/agency/tasks", label: "Tasks" },
+                      { href: "/agency/benefits", label: "Benefits & kits" },
+                      { href: "/agency/certificates", label: "Certificates" },
+                      { href: "/agency/payments", label: "Payment records" },
+                    ]
+                  : []),
+              ].map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center justify-between rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                >
+                  <span>{item.label}</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              ))}
+            </div>
+          </Card>
+
           {/* Account & Security */}
           <Card variant="paper" className="space-y-3 p-5">
             <h3 className="font-display text-lg font-medium text-[var(--text-ink)]">

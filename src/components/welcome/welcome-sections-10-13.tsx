@@ -340,13 +340,24 @@ export function WelcomeSections10To13() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-6 text-xs md:col-span-7">
+            <div className="grid grid-cols-2 gap-6 text-xs sm:grid-cols-4 md:col-span-7">
               <div className="space-y-2">
                 <p className="font-semibold">Product</p>
                 <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
-                  <Link href="/signup">Find work</Link>
+                  <Link href="/signup">Volunteer</Link>
                   <Link href="/signup">Hire crew</Link>
+                  <Link href="/events">Browse events</Link>
                   <Link href="/blog">Blog</Link>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <p className="font-semibold">Features</p>
+                <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
+                  <Link href="/passport">Work Passport</Link>
+                  <Link href="/squads">Squads</Link>
+                  <Link href="/safety">Safety Mode</Link>
+                  <Link href="/notifications">Notifications</Link>
+                  <Link href="/settings/language">Language (EN/TA/HI)</Link>
                 </div>
               </div>
               <div className="space-y-2">
@@ -354,6 +365,7 @@ export function WelcomeSections10To13() {
                 <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
                   <Link href="#about">About</Link>
                   <Link href="#roles">Roles</Link>
+                  <Link href="/agency">Agency Workspace</Link>
                   <Link href="/signin">Sign in</Link>
                 </div>
               </div>

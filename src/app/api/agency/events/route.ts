@@ -20,6 +20,13 @@ const manualEventPayloadSchema = z
       .min(2, "Enter venue name")
       .max(120)
       .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    venueAddress: z
+      .string()
+      .trim()
+      .max(240)
+      .optional()
+      .default("")
+      .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
     mapUrl: z
       .string()
       .trim()
@@ -137,21 +144,27 @@ export async function POST(request: Request) {
       );
     }
 
-    // 1. Create venue
+    // 1. Create venue (address is NOT NULL in public.venues)
     const { data: venue, error: venueErr } = await supabase
       .from("venues")
       .insert({
         org_id: membership.org_id,
         name: parsed.data.venueName,
         city: parsed.data.city,
+        address: parsed.data.venueAddress || `${parsed.data.venueName}, ${parsed.data.city}`,
         map_url: parsed.data.mapUrl,
       })
       .select("id")
       .single();
 
     if (venueErr || !venue) {
+      console.error("[agency/events] venue insert failed:", venueErr?.code, venueErr?.message);
+      const hint =
+        venueErr?.code === "42501"
+          ? " Venue write permissions are not enabled in the database yet — please apply the latest Supabase migration."
+          : "";
       return NextResponse.json(
-        { error: "Could not save venue details. Please try again." },
+        { error: `Could not save venue details.${hint || " Please try again."}` },
         { status: 400 }
       );
     }

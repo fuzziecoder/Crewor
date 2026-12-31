@@ -63,6 +63,31 @@ export default async function AgencyDashboardPage() {
         </div>
       </Card>
 
+      <Card variant="paper" className="space-y-2.5">
+        <p className="text-xs font-medium text-[var(--text-ash)]">Operations & tools</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {[
+            { href: "/agency/applications", label: "Applications" },
+            { href: "/agency/tasks", label: "Tasks" },
+            { href: "/agency/benefits", label: "Benefits & kits" },
+            { href: "/agency/certificates", label: "Certificates" },
+            { href: "/agency/payments", label: "Payment records" },
+            { href: "/safety", label: "Safety Mode" },
+            { href: "/notifications", label: "Notifications" },
+            { href: "/settings/language", label: "Language" },
+          ].map((tool) => (
+            <Link
+              key={tool.href}
+              href={tool.href}
+              className="flex items-center justify-between rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+            >
+              <span>{tool.label}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
+        </div>
+      </Card>
+
       {events.map((evt) => (
         <Card key={evt.id} variant="paper" className="space-y-2">
           <div className="flex items-start justify-between gap-2">

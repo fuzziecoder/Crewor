@@ -336,7 +336,7 @@ export function AuthFormClient({ mode }: { mode: AuthMode }) {
             >
               {(
                 [
-                  { value: "worker", label: "Find work" },
+                  { value: "worker", label: "Volunteer" },
                   { value: "agency", label: "Hire a crew" },
                 ] as const
               ).map((option) => {
