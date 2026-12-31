@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isContactRevealStatus, resolveCardContact } from "@/lib/profile/contact-reveal";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const updateSchema = z.object({
-  status: z.enum(["applied", "shortlisted", "selected", "confirmed", "waitlisted", "rejected"]),
+  status: z.enum(["applied", "shortlisted", "selected", "waitlisted", "rejected", "withdrawn"]),
   internalNotes: z.string().trim().max(1000).optional(),
 });
 
@@ -65,8 +67,7 @@ export async function PATCH(
 
   const shouldIssueQr =
     parsed.data.status === "shortlisted" ||
-    parsed.data.status === "selected" ||
-    parsed.data.status === "confirmed";
+    parsed.data.status === "selected";
 
   const qrPassCode =
     app.qr_pass_code ||
@@ -99,5 +100,30 @@ export async function PATCH(
     link: shouldIssueQr ? "/schedule" : "/applications",
   });
 
-  return NextResponse.json({ ok: true, application: updated });
+  // Contact details are strictly hidden before selection and revealed automatically when status is 'selected'.
+  let contact = resolveCardContact({ status: parsed.data.status });
+
+  if (isContactRevealStatus(parsed.data.status)) {
+    try {
+      const admin = createAdminClient();
+      const [{ data: contactRow }, { data: authData }] = await Promise.all([
+        admin
+          .from("profile_contacts")
+          .select("phone")
+          .eq("user_id", app.worker_id)
+          .maybeSingle(),
+        admin.auth.admin.getUserById(app.worker_id),
+      ]);
+
+      contact = resolveCardContact({
+        status: parsed.data.status,
+        phone: contactRow?.phone ?? null,
+        email: authData?.user?.email ?? null,
+      });
+    } catch {
+      contact = resolveCardContact({ status: "applied" });
+    }
+  }
+
+  return NextResponse.json({ ok: true, application: updated, contact });
 }

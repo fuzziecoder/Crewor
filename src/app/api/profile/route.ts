@@ -18,7 +18,23 @@ const updateProfileSchema = z
       .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
     city: z.string().trim().min(2, "City is required").max(60),
     dob: z.string().trim().optional().default(""),
+    bio: z
+      .string()
+      .trim()
+      .max(160, "Short bio must be 160 characters or fewer")
+      .optional()
+      .default("")
+      .refine((v) => v === "" || !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
     skills: z.array(z.string().trim().min(1).max(40)).max(15).optional().default([]),
+    languages: z
+      .array(z.string().trim().min(1).max(30))
+      .max(10)
+      .optional()
+      .default([])
+      .refine(
+        (items) => items.every((item) => !containsAadhaarLikeNumber(item)),
+        "Aadhaar numbers are not allowed"
+      ),
     phone: z
       .string()
       .trim()
@@ -90,7 +106,9 @@ export async function PATCH(request: Request) {
       id: string;
       display_name: string;
       city: string;
+      bio?: string | null;
       skills?: string[];
+      languages?: string[];
       dob?: string;
       age_confirmed_at?: string;
     } = {
@@ -100,7 +118,9 @@ export async function PATCH(request: Request) {
     };
 
     if (effectiveIsWorker) {
+      profileUpdate.bio = parsed.data.bio || null;
       profileUpdate.skills = parsed.data.skills;
+      profileUpdate.languages = parsed.data.languages;
       if (parsed.data.dob) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.data.dob) || !isAtLeast18(parsed.data.dob)) {
           return NextResponse.json(

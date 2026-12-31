@@ -11,13 +11,13 @@ export default async function ProfilePage() {
   const supabase = await createClient();
 
   const [
-    { data: profileRow },
+    profileRes,
     { data: contactRow },
     { data: membershipRows },
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("display_name, dob, city, skills, avatar_url, created_at")
+      .select("display_name, dob, city, bio, skills, languages, avatar_url, age_confirmed_at, created_at")
       .eq("id", session.userId)
       .maybeSingle(),
     supabase
@@ -31,6 +31,28 @@ export default async function ProfilePage() {
       .eq("user_id", session.userId)
       .limit(5),
   ]);
+
+  // Graceful fallback if the additive profile card migration has not been run yet.
+  let profileRow = profileRes.data as {
+    display_name?: string | null;
+    dob?: string | null;
+    city?: string | null;
+    bio?: string | null;
+    skills?: string[] | null;
+    languages?: string[] | null;
+    avatar_url?: string | null;
+    age_confirmed_at?: string | null;
+    created_at?: string | null;
+  } | null;
+
+  if (profileRes.error) {
+    const fallbackRes = await supabase
+      .from("profiles")
+      .select("display_name, dob, city, skills, avatar_url, age_confirmed_at, created_at")
+      .eq("id", session.userId)
+      .maybeSingle();
+    profileRow = fallbackRes.data ?? null;
+  }
 
   const activeMembership =
     membershipRows?.find((m) =>
@@ -110,8 +132,11 @@ export default async function ProfilePage() {
     email: session.email,
     city: profileRow?.city ?? session.city ?? "",
     dob: profileRow?.dob ?? "",
+    bio: profileRow?.bio ?? "",
     skills: Array.isArray(profileRow?.skills) ? (profileRow.skills as string[]) : [],
+    languages: Array.isArray(profileRow?.languages) ? (profileRow.languages as string[]) : [],
     avatarUrl: profileRow?.avatar_url ?? session.avatarUrl ?? null,
+    ageVerified: Boolean(profileRow?.age_confirmed_at || profileRow?.dob),
     createdAt: profileRow?.created_at ?? null,
     phone: contactRow?.phone ?? "",
     phoneShareConsent: Boolean(contactRow?.phone_share_consent),
