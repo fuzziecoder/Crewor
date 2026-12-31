@@ -3,15 +3,28 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card } from "@/components/ui/primitives";
-import type { DemoEvent } from "@/lib/data/demo-data";
+import {
+  DynamicApplyForm,
+  type ApplyFormField,
+} from "@/components/events/dynamic-apply-form";
+import type { LiveEvent } from "@/lib/events/types";
 import {
   useAcceptedEvents,
   useFollowedAgencies,
   useSavedEvents,
 } from "@/lib/hooks/use-client-prefs";
 
-export function EventDetailClient({ event }: { event: DemoEvent }) {
-  const [applied, setApplied] = useState(false);
+export function EventDetailClient({
+  event,
+  formFields = [],
+  alreadyApplied = false,
+}: {
+  event: LiveEvent;
+  formFields?: ApplyFormField[];
+  alreadyApplied?: boolean;
+}) {
+  const [applied, setApplied] = useState(alreadyApplied);
+  const [showApplyForm, setShowApplyForm] = useState(false);
   const { isSaved, toggleSave } = useSavedEvents();
   const { isFollowing, toggleFollow } = useFollowedAgencies();
   const { isAccepted, getSpotsLeft } = useAcceptedEvents();
@@ -123,6 +136,22 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
           </a>
         </Card>
 
+        {/* Application requirements preview */}
+        {formFields.length > 0 ? (
+          <Card variant="paper" className="space-y-2 text-xs">
+            <p className="font-medium text-[var(--text-ink)]">
+              Application requirements ({formFields.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {formFields.map((f) => (
+                <Badge key={f.fieldKey} tone="neutral">
+                  {f.label}{f.required ? " *" : ""}
+                </Badge>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+
         {/* Agency profile with Follow */}
         <Card variant="paper" className="flex items-center justify-between gap-2">
           <div>
@@ -145,7 +174,7 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
       <div className="pb-safe fixed right-0 bottom-0 left-0 z-40 mx-auto w-full max-w-md border-t border-[var(--border-hairline)] bg-[var(--surface-paper)]/95 px-4 pt-3 backdrop-blur-md lg:max-w-4xl lg:rounded-t-[20px]">
         <Button
           fullWidth
-          onClick={() => setApplied(true)}
+          onClick={() => setShowApplyForm(true)}
           disabled={applied || confirmedByYou || isFull}
           className="py-3.5"
         >
@@ -158,6 +187,19 @@ export function EventDetailClient({ event }: { event: DemoEvent }) {
             : "Apply · ₹0 fee"}
         </Button>
       </div>
+
+      {showApplyForm ? (
+        <DynamicApplyForm
+          eventId={event.id}
+          eventTitle={event.title}
+          fields={formFields}
+          onClose={() => setShowApplyForm(false)}
+          onSubmitted={() => {
+            setShowApplyForm(false);
+            setApplied(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
