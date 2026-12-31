@@ -1,6 +1,30 @@
 import { z } from "zod";
 import { containsAadhaarLikeNumber } from "./auth";
 
+export function containsPanOrAadhaar(value: string): boolean {
+  const panRegex = /\b[A-Z]{5}\d{4}[A-Z]\b/i;
+  return containsAadhaarLikeNumber(value) || panRegex.test(value);
+}
+
+export const customFormFieldSchema = z.object({
+  field_key: z
+    .string()
+    .trim()
+    .min(2)
+    .max(60)
+    .refine((v) => !/(aadhaar|aadhar|pan_card|pan_number)/i.test(v), "Aadhaar and PAN fields are strictly forbidden"),
+  label: z
+    .string()
+    .trim()
+    .min(2)
+    .max(120)
+    .refine((v) => !/(aadhaar|aadhar|\bpan\b)/i.test(v), "Aadhaar and PAN fields are strictly forbidden"),
+  reason: z.string().trim().max(240).optional(),
+}).refine(
+  (v) => !["gender", "height", "photo"].includes(v.field_key.toLowerCase()) || (v.reason?.trim().length ?? 0) >= 5,
+  { message: "State a visible job-related reason for gender, height, or photo fields" }
+);
+
 export const eventCategorySchema = z.enum([
   "tech",
   "weddings",

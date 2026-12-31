@@ -19,8 +19,7 @@ const SWIGGY_TABS: Array<{
     { value: "all", label: "All", icon: "all" },
     { value: "paid", label: "Paid", badge: "₹ Pay", icon: "paid" },
     { value: "unpaid", label: "Unpaid", icon: "unpaid" },
-    { value: "ngo", label: "NGO", icon: "ngo" },
-    { value: "for_cause", label: "For Cause", icon: "cause" },
+    // NGO & For Cause are hidden until enabled by admin feature flags (community_ngo / community_for_cause)
   ];
 
 const CHIPS: Array<{ value: DemoCategory; label: string }> = [
