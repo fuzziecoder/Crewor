@@ -4,19 +4,21 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Card, EmptyState, inputClassName } from "@/components/ui/primitives";
-import { DEMO_EVENTS, type DemoPayType } from "@/lib/data/demo-data";
+import type { EventPayType } from "@/lib/events/types";
 import { useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import { useLiveEvents } from "@/lib/hooks/use-live-events";
 
-type QuickFilter = "nearest" | "today" | "tomorrow" | "paid";
+type QuickFilter = "all" | "today" | "tomorrow" | "paid";
 
 export default function SearchPage() {
+  const { events: allEvents, loading } = useLiveEvents();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<QuickFilter>("nearest");
-  const [payType, setPayType] = useState<"all" | DemoPayType>("all");
+  const [filter, setFilter] = useState<QuickFilter>("all");
+  const [payType, setPayType] = useState<"all" | EventPayType>("all");
   const { isSaved, toggleSave } = useSavedEvents();
 
   const results = useMemo(() => {
-    let list = DEMO_EVENTS.filter((e) => e.category !== "community");
+    let list = allEvents.filter((e) => e.category !== "community");
     if (query.trim()) {
       const q = query.toLowerCase();
       list = list.filter(
@@ -31,9 +33,8 @@ export default function SearchPage() {
     if (filter === "tomorrow") list = list.filter((e) => e.whenTag === "tomorrow");
     if (filter === "paid") list = list.filter((e) => e.payType === "paid");
     if (payType !== "all") list = list.filter((e) => e.payType === payType);
-    if (filter === "nearest") list = [...list].sort((a, b) => a.distanceKm - b.distanceKm);
     return list;
-  }, [query, filter, payType]);
+  }, [allEvents, query, filter, payType]);
 
   return (
     <AppShell title="Search">
@@ -47,7 +48,7 @@ export default function SearchPage() {
       />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {(["nearest", "today", "tomorrow", "paid"] as QuickFilter[]).map((key) => (
+        {(["all", "today", "tomorrow", "paid"] as QuickFilter[]).map((key) => (
           <button
             key={key}
             type="button"
@@ -64,7 +65,7 @@ export default function SearchPage() {
         <select
           aria-label="Pay type"
           value={payType}
-          onChange={(e) => setPayType(e.target.value as "all" | DemoPayType)}
+          onChange={(e) => setPayType(e.target.value as "all" | EventPayType)}
           className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-xs font-medium"
         >
           <option value="all">Pay type</option>
@@ -75,7 +76,11 @@ export default function SearchPage() {
         </select>
       </div>
 
-      {results.length === 0 ? (
+      {loading ? (
+        <Card variant="paper" className="py-6 text-center text-xs text-[var(--text-ash)]">
+          Loading live events...
+        </Card>
+      ) : results.length === 0 ? (
         <EmptyState
           title="No results found"
           description="Try a different keyword or clear the quick filter."
@@ -88,7 +93,7 @@ export default function SearchPage() {
               <Link href={`/events/${evt.id}`} className="min-w-0 flex-1 space-y-0.5">
                 <p className="truncate font-display text-sm font-medium">{evt.title}</p>
                 <p className="truncate text-xs text-[var(--text-ash)]">
-                  {evt.venue} · {evt.distanceKm} km
+                  {evt.venue} · {evt.city}
                 </p>
                 <div className="flex gap-1.5 pt-1">
                   <Badge tone="lime">{evt.payAmountInr ? `₹${evt.payAmountInr}` : evt.payType}</Badge>

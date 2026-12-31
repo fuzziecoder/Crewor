@@ -1,88 +1,107 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Button, Card } from "@/components/ui/primitives";
-import { DEMO_APPLICATIONS, DEMO_EVENTS } from "@/lib/data/demo-data";
-import { useAcceptedEvents } from "@/lib/hooks/use-client-prefs";
+import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+
+interface LiveApplicationRow {
+  id: string;
+  event_id: string;
+  status: string;
+  qr_pass_code?: string | null;
+  created_at: string;
+  events?: { title?: string; city?: string; pay_type?: string } | Array<{ title?: string; city?: string; pay_type?: string }> | null;
+  positions?: { title?: string; pay_amount_inr?: number | null } | Array<{ title?: string; pay_amount_inr?: number | null }> | null;
+}
 
 export default function ApplicationsPage() {
-  const [declinedIds, setDeclinedIds] = useState<string[]>([]);
-  const { isAccepted, acceptEvent, getSpotsLeft } = useAcceptedEvents();
+  const [applications, setApplications] = useState<LiveApplicationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/applications", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { applications: [] }))
+      .then((data: { applications?: LiveApplicationRow[] }) => {
+        if (!cancelled) setApplications(data.applications ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setApplications([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <AppShell
       title="Applications & offers"
-      subtitle="A seat is confirmed only after you accept the offer."
+      subtitle="Live statuses synced with each agency."
     >
-      {DEMO_APPLICATIONS.map((app) => {
-        const isSelected = app.status === "selected";
-        const accepted = isAccepted(app.eventId);
-        const declined = declinedIds.includes(app.eventId);
-        const event = DEMO_EVENTS.find((e) => e.id === app.eventId);
-        const spotsLeft = event
-          ? getSpotsLeft(event.id, event.headcount, event.confirmedCount)
-          : 0;
-        const isFull = spotsLeft === 0 && !accepted;
-
-        return (
-          <Card key={app.id} variant="paper" className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-sm font-medium text-[var(--text-ink)]">
-                  {app.eventTitle}
-                </h2>
-                <p className="text-xs text-[var(--text-ash)]">
-                  {app.roleTitle} · {app.payLabel}
-                  {event ? ` · ${spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}` : ""}
-                </p>
-              </div>
-              <Badge
-                tone={
-                  isSelected
-                    ? accepted
+      {loading ? (
+        <Card variant="paper" className="py-6 text-center text-xs text-[var(--text-ash)]">
+          Loading your applications...
+        </Card>
+      ) : applications.length === 0 ? (
+        <EmptyState
+          title="No applications yet"
+          description="Apply to a published event and track your live shortlist, offer, and QR pass status here."
+          action={
+            <Link
+              href="/events"
+              className="inline-flex items-center justify-center rounded-full bg-[var(--accent-volt)] px-4 py-2 text-xs font-semibold text-[var(--surface-obsidian)]"
+            >
+              Browse events
+            </Link>
+          }
+        />
+      ) : (
+        applications.map((app) => {
+          const evt = Array.isArray(app.events) ? app.events[0] : app.events;
+          const pos = Array.isArray(app.positions) ? app.positions[0] : app.positions;
+          const hasPass = ["shortlisted", "selected", "confirmed"].includes(app.status);
+          return (
+            <Card key={app.id} variant="paper" className="space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-sm font-medium text-[var(--text-ink)]">
+                    {evt?.title || "Event"}
+                  </h2>
+                  <p className="text-xs text-[var(--text-ash)]">
+                    {pos?.title || "Crew"}
+                    {pos?.pay_amount_inr ? ` · ₹${pos.pay_amount_inr}` : evt?.pay_type ? ` · ${evt.pay_type}` : ""}
+                    {evt?.city ? ` · ${evt.city}` : ""}
+                  </p>
+                </div>
+                <Badge
+                  tone={
+                    app.status === "confirmed"
                       ? "mint"
-                      : declined
+                      : app.status === "selected" || app.status === "shortlisted"
+                      ? "lime"
+                      : app.status === "rejected"
                       ? "pink"
-                      : "lime"
-                    : app.status === "shortlisted"
-                    ? "pink"
-                    : "neutral"
-                }
-              >
-                {isSelected && accepted
-                  ? "confirmed"
-                  : isSelected && declined
-                  ? "declined"
-                  : app.status}
-              </Badge>
-            </div>
-
-            {isSelected && !accepted && !declined ? (
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Button disabled={isFull} onClick={() => acceptEvent(app.eventId)}>
-                  {isFull ? "Position full" : "Accept offer"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setDeclinedIds((prev) => [...prev, app.eventId])}
+                      : "neutral"
+                  }
                 >
-                  Decline
-                </Button>
+                  {app.status}
+                </Badge>
               </div>
-            ) : null}
-
-            {isSelected && accepted ? (
-              <div className="flex gap-2 pt-1 text-xs">
-                <Link href={`/events/${app.eventId}/group`} className="font-medium underline">
-                  Open private event group →
-                </Link>
-              </div>
-            ) : null}
-          </Card>
-        );
-      })}
+              {hasPass ? (
+                <div className="flex gap-3 pt-1 text-xs">
+                  <Link href="/schedule" className="font-medium underline">
+                    View QR Crew Pass in My Shifts →
+                  </Link>
+                </div>
+              ) : null}
+            </Card>
+          );
+        })
+      )}
     </AppShell>
   );
 }

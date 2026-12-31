@@ -1,73 +1,62 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Button, Card, Field, inputClassName } from "@/components/ui/primitives";
-import { DEMO_PAYMENTS } from "@/lib/data/demo-data";
+import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { getAppSession } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
 
-export default function PaymentsPage() {
-  const [disputedIds, setDisputedIds] = useState<string[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+export default async function PaymentsPage() {
+  const session = await getAppSession();
+  if (!session) redirect("/login?next=/payments");
 
-  function submitDispute(id: string) {
-    if (note.trim().length < 10) return;
-    setDisputedIds((prev) => [...prev, id]);
-    setActiveId(null);
-    setNote("");
-  }
+  const supabase = await createClient();
+  const { data: rows } = await supabase
+    .from("payments")
+    .select("id, amount_inr, status, due_date, events(title), positions(title)")
+    .eq("worker_id", session.userId)
+    .order("created_at", { ascending: false });
+
+  const payments = rows ?? [];
 
   return (
     <AppShell
+      role={session.role}
       title="Payments"
-      subtitle="See agreed pay, status, and raise a dispute if anything differs."
+      subtitle="Track agreed pay and payout status (record tracking only)."
     >
-      {DEMO_PAYMENTS.map((p) => {
-        const isDisputed = disputedIds.includes(p.id);
-        return (
-          <Card key={p.id} variant="paper" className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
+      {payments.length === 0 ? (
+        <EmptyState
+          title="No payment records yet"
+          description="Once an agency confirms your shift and logs an agreed amount, your payment status will appear here."
+          action={
+            <Link
+              href="/schedule"
+              className="inline-flex items-center justify-center rounded-full bg-[var(--surface-obsidian)] px-4 py-2 text-xs font-medium text-white"
+            >
+              View My Shifts
+            </Link>
+          }
+        />
+      ) : (
+        payments.map((p) => {
+          const evt = Array.isArray(p.events) ? p.events[0] : (p.events as { title?: string } | null);
+          const pos = Array.isArray(p.positions) ? p.positions[0] : (p.positions as { title?: string } | null);
+          return (
+            <Card key={p.id} variant="paper" className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-sm font-medium text-[var(--text-ink)]">
-                  {p.eventTitle}
-                </h2>
-                <p className="text-xs text-[var(--text-ash)]">{p.dateLabel}</p>
+                <p className="font-display text-sm font-medium">{evt?.title || "Event"}</p>
+                <p className="text-xs text-[var(--text-ash)]">
+                  {pos?.title || "Crew"} · ₹{p.amount_inr}
+                  {p.due_date ? ` · Due ${p.due_date}` : ""}
+                </p>
               </div>
-              <Badge tone={isDisputed ? "pink" : p.status === "paid" ? "mint" : "lime"}>
-                {isDisputed ? "disputed" : p.status}
+              <Badge tone={p.status === "paid" ? "mint" : p.status === "disputed" ? "pink" : "lime"}>
+                {p.status}
               </Badge>
-            </div>
-            <p className="font-display text-xl font-medium text-[var(--text-ink)]">
-              ₹{p.agreedAmountInr.toLocaleString("en-IN")}
-            </p>
-
-            {!isDisputed && p.status !== "paid" ? (
-              activeId === p.id ? (
-                <div className="space-y-2 pt-1">
-                  <Field label="Describe discrepancy (min 10 chars)">
-                    <textarea
-                      rows={2}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      className={inputClassName}
-                    />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button onClick={() => submitDispute(p.id)}>Submit dispute</Button>
-                    <Button variant="secondary" onClick={() => setActiveId(null)}>
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Button variant="secondary" onClick={() => setActiveId(p.id)}>
-                  Dispute amount or status
-                </Button>
-              )
-            ) : null}
-          </Card>
-        );
-      })}
+            </Card>
+          );
+        })
+      )}
     </AppShell>
   );
 }

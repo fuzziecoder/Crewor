@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, useResolvedAppRole } from "@/components/layout/app-shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { INDIAN_CITIES } from "@/components/ui/city-select";
-import { DEMO_EVENTS, type DemoCategory, type ListingTab } from "@/lib/data/demo-data";
+import { type DemoCategory, type ListingTab } from "@/lib/data/demo-data";
 import { useAcceptedEvents, useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import { useLiveEvents } from "@/lib/hooks/use-live-events";
 
 type SwitchTab = "all" | ListingTab;
 
@@ -82,6 +83,7 @@ export default function HomePage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { isSaved, toggleSave } = useSavedEvents();
   const { getSpotsLeft } = useAcceptedEvents();
+  const { events: liveEvents } = useLiveEvents();
   const userRole = useResolvedAppRole();
 
   const hasCustomCityRef = useRef(false);
@@ -120,7 +122,7 @@ export default function HomePage() {
   const normalizedQuery = query.trim().toLowerCase();
 
   const events = useMemo(() => {
-    return DEMO_EVENTS.filter((e) => {
+    return liveEvents.filter((e) => {
       if (activeTab !== "all" && e.listingTab !== activeTab) return false;
       if (city !== "All cities" && e.city !== city) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(e.category)) return false;
@@ -141,7 +143,7 @@ export default function HomePage() {
       }
       return true;
     });
-  }, [city, selectedCategories, activeTab, normalizedQuery]);
+  }, [liveEvents, city, selectedCategories, activeTab, normalizedQuery]);
 
   function toggleCategory(value: DemoCategory) {
     setSelectedCategories((prev) =>

@@ -3,16 +3,21 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge, Card, EmptyState } from "@/components/ui/primitives";
-import { DEMO_EVENTS } from "@/lib/data/demo-data";
 import { useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import { useLiveEvents } from "@/lib/hooks/use-live-events";
 
 export default function SavedPage() {
   const { savedIds, toggleSave } = useSavedEvents();
-  const savedEvents = DEMO_EVENTS.filter((e) => savedIds.includes(e.id));
+  const { events: allEvents, loading } = useLiveEvents();
+  const savedEvents = allEvents.filter((e) => savedIds.includes(e.id));
 
   return (
     <AppShell title="Saved" subtitle="Hearted shifts and closing dates.">
-      {savedEvents.length === 0 ? (
+      {loading ? (
+        <Card variant="paper" className="py-6 text-center text-xs text-[var(--text-ash)]">
+          Loading saved events...
+        </Card>
+      ) : savedEvents.length === 0 ? (
         <EmptyState
           title="Nothing saved yet"
           description="Tap the heart on any event card to keep track of its closing date."

@@ -3,8 +3,8 @@
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Button, Card, Field, inputClassName } from "@/components/ui/primitives";
-import { DEMO_EVENTS } from "@/lib/data/demo-data";
+import { Badge, Button, Card, EmptyState, Field, inputClassName } from "@/components/ui/primitives";
+import { useLiveEvents } from "@/lib/hooks/use-live-events";
 
 interface IssueItem {
   id: string;
@@ -16,18 +16,11 @@ interface IssueItem {
 
 export default function ReportIssuePage() {
   const params = useParams<{ id: string }>();
-  const event = DEMO_EVENTS.find((e) => e.id === params.id) ?? DEMO_EVENTS[0]!;
+  const { events } = useLiveEvents();
+  const event = events.find((e) => e.id === params.id);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [issues, setIssues] = useState<IssueItem[]>([
-    {
-      id: "iss-1",
-      title: "Extra water station needed near Stage A",
-      owner: event.teamLeader,
-      status: "in_progress",
-      history: ["Opened by crew", "Assigned to " + event.teamLeader, "Marked in progress"],
-    },
-  ]);
+  const [issues, setIssues] = useState<IssueItem[]>([]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,9 +29,9 @@ export default function ReportIssuePage() {
       {
         id: String(Date.now()),
         title: title.trim(),
-        owner: event.teamLeader,
+        owner: event?.teamLeader ?? "Agency Team Leader",
         status: "open",
-        history: ["Opened by You", "Assigned to " + event.teamLeader],
+        history: ["Opened by You"],
       },
       ...prev,
     ]);
@@ -47,7 +40,7 @@ export default function ReportIssuePage() {
   }
 
   return (
-    <AppShell title="Report issue" subtitle={event.title}>
+    <AppShell title="Report issue" subtitle={event?.title ?? "Event issue report"}>
       <Card variant="paper">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <Field label="Issue title">
@@ -77,20 +70,27 @@ export default function ReportIssuePage() {
 
       <div className="space-y-2">
         <p className="text-xs font-medium text-[var(--text-ash)]">Issue history</p>
-        {issues.map((issue) => (
-          <Card key={issue.id} variant="glass" className="space-y-1.5 text-xs">
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-medium text-[var(--text-ink)]">{issue.title}</p>
-              <Badge tone={issue.status === "resolved" ? "mint" : "lime"}>{issue.status}</Badge>
-            </div>
-            <p className="text-[var(--text-ash)]">Owner: {issue.owner}</p>
-            <ul className="list-disc pl-4 text-[var(--text-ash)]">
-              {issue.history.map((h) => (
-                <li key={h}>{h}</li>
-              ))}
-            </ul>
-          </Card>
-        ))}
+        {issues.length === 0 ? (
+          <EmptyState
+            title="No issues reported"
+            description="Issues submitted for this event will appear here with status and owner tracking."
+          />
+        ) : (
+          issues.map((issue) => (
+            <Card key={issue.id} variant="glass" className="space-y-1.5 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-medium text-[var(--text-ink)]">{issue.title}</p>
+                <Badge tone={issue.status === "resolved" ? "mint" : "lime"}>{issue.status}</Badge>
+              </div>
+              <p className="text-[var(--text-ash)]">Owner: {issue.owner}</p>
+              <ul className="list-disc pl-4 text-[var(--text-ash)]">
+                {issue.history.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </Card>
+          ))
+        )}
       </div>
     </AppShell>
   );
