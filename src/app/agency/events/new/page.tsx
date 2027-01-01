@@ -75,6 +75,8 @@ export default function NewEventPage() {
   const [applyCloseAt, setApplyCloseAt] = useState("");
   const [description, setDescription] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverNote, setCoverNote] = useState<string | null>(null);
   const [isVolunteer, setIsVolunteer] = useState(false);
   const [genderRequirement, setGenderRequirement] = useState("");
   const [genderRequirementReason, setGenderRequirementReason] = useState("");
@@ -157,6 +159,44 @@ export default function NewEventPage() {
 
   function removeExtraShift(index: number) {
     setExtraShifts((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
+  async function handleCoverFileChange(file: File | null) {
+    if (!file) return;
+    setError(null);
+    setCoverNote(null);
+    setUploadingCover(true);
+    try {
+      // Auto-convert any uploaded image (JPG/PNG/HEIC/WebP) to compressed .webp in the browser
+      const bitmap = await createImageBitmap(file);
+      const maxWidth = 1200;
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not initialize image converter.");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const webpBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/webp", 0.8)
+      );
+      if (!webpBlob) throw new Error("Could not convert image to WebP.");
+
+      const fd = new FormData();
+      fd.append("file", new File([webpBlob], "event-cover.webp", { type: "image/webp" }));
+      const res = await fetch("/api/agency/events/cover", { method: "POST", body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Could not upload cover image.");
+      }
+      setCoverImageUrl(data.url);
+      setCoverNote(`Converted to WebP (${Math.round(webpBlob.size / 1024)} KB)`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not process image.");
+    } finally {
+      setUploadingCover(false);
+    }
   }
 
   async function submitEvent(publish: boolean) {
@@ -355,15 +395,60 @@ export default function NewEventPage() {
                 </Field>
               </div>
 
-              <div className="sm:col-span-2">
-                <Field label="Cover image URL (optional, .webp preferred)" hint="Leave blank for a clean text-only feed card">
-                  <input
-                    type="url"
-                    value={coverImageUrl}
-                    onChange={(e) => setCoverImageUrl(e.target.value)}
-                    placeholder="https://.../event-cover.webp"
-                    className={inputClassName}
-                  />
+              <div className="sm:col-span-2 space-y-2">
+                <Field
+                  label="Event cover image (optional — auto-converts to .webp)"
+                  hint="Upload directly from device or paste a URL. Leave blank for a clean text-only feed card."
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]">
+                        {uploadingCover ? "Converting to .webp..." : "Upload from device"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingCover}
+                          className="hidden"
+                          onChange={(e) => void handleCoverFileChange(e.target.files?.[0] ?? null)}
+                        />
+                      </label>
+                      {coverNote ? (
+                        <Badge tone="mint">{coverNote}</Badge>
+                      ) : null}
+                      {coverImageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverImageUrl("");
+                            setCoverNote(null);
+                          }}
+                          className="text-xs text-[var(--text-ash)] underline"
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
+                    <input
+                      type="url"
+                      value={coverImageUrl.startsWith("data:") ? "" : coverImageUrl}
+                      onChange={(e) => {
+                        setCoverImageUrl(e.target.value);
+                        setCoverNote(null);
+                      }}
+                      placeholder="https://.../event-cover.webp"
+                      className={inputClassName}
+                    />
+                    {coverImageUrl ? (
+                      <div className="relative h-32 w-full overflow-hidden rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={coverImageUrl}
+                          alt="Cover preview"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </Field>
               </div>
             </div>

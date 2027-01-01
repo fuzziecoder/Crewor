@@ -17,6 +17,7 @@ interface ShiftTicket {
   venue: string;
   roleTitle: string;
   status: "shortlisted" | "selected" | "confirmed";
+  checkedInAt?: string | null;
   code: string;
 }
 
@@ -30,7 +31,7 @@ export default async function SchedulePage() {
   const { data: appRows, error } = await supabase
     .from("applications")
     .select(
-      "id, status, created_at, events(title, city, venues(name)), positions(title)"
+      "id, event_id, status, created_at, events(title, city, venues(name)), positions(title)"
     )
     .eq("worker_id", session.userId)
     .in("status", ["shortlisted", "selected"])
@@ -38,6 +39,18 @@ export default async function SchedulePage() {
 
   if (error) {
     console.error("[schedule] load error:", error.code, error.message);
+  }
+
+  // Load real attendance records so checked-in volunteers see "Present ✓" right on their ticket
+  const { data: attRows } = await supabase
+    .from("attendance")
+    .select("event_id, check_in_at, check_out_at")
+    .eq("worker_id", session.userId);
+  const attByEvent = new Map<string, string>();
+  for (const a of attRows ?? []) {
+    if (a.check_in_at) {
+      attByEvent.set(String(a.event_id), String(a.check_in_at));
+    }
   }
 
   const tickets: ShiftTicket[] = (appRows ?? []).map((row) => {
@@ -74,6 +87,7 @@ export default async function SchedulePage() {
       venue: venueObj?.name || evt?.city || "Venue TBA",
       roleTitle: posObj?.title || "Volunteer Crew",
       status,
+      checkedInAt: attByEvent.get(String((row as { event_id?: string }).event_id ?? "")) ?? null,
       code,
     };
   });
@@ -118,7 +132,14 @@ export default async function SchedulePage() {
             <div key={t.id} className="space-y-2">
               <div className="flex items-center justify-between px-1">
                 <p className="text-xs font-medium text-[var(--text-ash)]">{t.roleTitle}</p>
-                <Badge tone={t.status === "confirmed" ? "mint" : "lime"}>{t.status}</Badge>
+                <div className="flex items-center gap-1.5">
+                  {t.checkedInAt ? (
+                    <Badge tone="mint">
+                      Present ✓ · {new Date(t.checkedInAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
+                    </Badge>
+                  ) : null}
+                  <Badge tone={t.status === "confirmed" ? "mint" : "lime"}>{t.status}</Badge>
+                </div>
               </div>
               <QrTicketCard
                 eventTitle={t.eventTitle}

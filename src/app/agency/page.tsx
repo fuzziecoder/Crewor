@@ -110,13 +110,25 @@ export default async function AgencyDashboardPage() {
       title={orgName}
       subtitle={session.orgCity ?? "Agency workspace"}
       rightSlot={
-        <Link
-          href="/events"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
-        >
-          <span>Public feed</span>
-          <span aria-hidden="true">→</span>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/agency/scan"
+            aria-label="Scan volunteer QR pass"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-volt)] px-3 py-1.5 text-[11px] font-semibold text-[var(--surface-obsidian)] transition hover:brightness-95"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M4 12h16" />
+            </svg>
+            <span>Scan QR</span>
+          </Link>
+          <Link
+            href="/events"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+          >
+            <span>Public feed</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       }
     >
       <Card variant="dark" className="space-y-3">
@@ -160,6 +172,52 @@ export default async function AgencyDashboardPage() {
         <Card variant="paper" className="border-red-200 bg-red-50 py-2.5 text-xs text-red-800">
           Could not load your events: {queryError}
         </Card>
+      ) : null}
+
+      {/* Colorful Agency Event Carousel */}
+      {orgEvents.length > 0 ? (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium text-[var(--text-ash)]">Quick manage</p>
+            <span className="text-[11px] text-[var(--text-ash)]">Swipe →</span>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+            {orgEvents.map((evt, idx) => {
+              const palette = ["#E6F9D8", "#E9E3FF", "#FFF3C4", "#FCE7F3", "#DBEAFE"];
+              const bg = palette[idx % palette.length];
+              return (
+                <div
+                  key={`carousel-${evt.id}`}
+                  className="min-w-[260px] snap-start rounded-[22px] p-4 text-[#111315]"
+                  style={{ backgroundColor: bg }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="line-clamp-2 font-display text-sm font-medium">{evt.title}</h3>
+                      <p className="mt-0.5 text-[11px] text-[#4B5563]">
+                        {evt.city} · {evt.applicationCount} applied
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium">
+                      {evt.status === "published" ? "Live" : evt.status}
+                    </span>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[#111315]/80">
+                      {evt.confirmedCount}/{evt.headcount} accepted
+                    </span>
+                    <Link
+                      href={`/agency/events/${evt.id}`}
+                      className="rounded-full bg-[#111315] px-3.5 py-1.5 text-[11px] font-medium text-white"
+                    >
+                      Manage
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       ) : null}
 
       <div className="space-y-2">

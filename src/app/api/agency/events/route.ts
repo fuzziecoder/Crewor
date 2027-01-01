@@ -107,8 +107,13 @@ const manualEventPayloadSchema = z
     coverImageUrl: z
       .string()
       .trim()
-      .url("Enter a valid image URL")
-      .refine((v) => v.startsWith("https://") || v.startsWith("http://"))
+      .refine(
+        (v) =>
+          v.startsWith("https://") ||
+          v.startsWith("http://") ||
+          v.startsWith("data:image/webp;base64,"),
+        "Enter a valid image URL or uploaded WebP image"
+      )
       .optional(),
     isVolunteer: z.boolean().optional().default(false),
     genderRequirement: z.string().trim().max(40).optional().default(""),

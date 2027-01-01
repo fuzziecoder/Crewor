@@ -406,12 +406,15 @@ export default function HomePage() {
             <span className="text-[11px] text-[var(--text-ash)]">Swipe →</span>
           </div>
           <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
-            {events.slice(0, 6).map((evt) => {
+            {events.slice(0, 6).map((evt, idx) => {
               const spotsLeft = getSpotsLeft(evt.id, evt.headcount, evt.confirmedCount);
+              const palette = ["#E6F9D8", "#E9E3FF", "#FFF3C4", "#FCE7F3", "#DBEAFE"];
+              const cardBg = palette[idx % palette.length];
               return (
                 <div
                   key={`latest-${evt.id}`}
-                  className="min-w-[270px] snap-start rounded-[22px] bg-[#E6F9D8] p-4 text-[#111315] sm:min-w-[300px]"
+                  className="min-w-[270px] snap-start rounded-[22px] p-4 text-[#111315] sm:min-w-[300px]"
+                  style={{ backgroundColor: cardBg }}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
