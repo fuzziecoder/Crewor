@@ -8,11 +8,10 @@ import { createClient } from "@/lib/supabase/client";
 let cachedEvents: LiveEvent[] | null = null;
 let inflightPromise: Promise<LiveEvent[]> | null = null;
 
-async function fetchPublishedEvents(bypassCache = false): Promise<LiveEvent[]> {
-  if (!inflightPromise || bypassCache) {
-    inflightPromise = fetch("/api/events", {
-      cache: bypassCache ? "no-store" : "default",
-    })
+async function fetchPublishedEvents(): Promise<LiveEvent[]> {
+  if (!inflightPromise) {
+    // Always bypass HTTP cache so accepted counts & spots left stay live immediately
+    inflightPromise = fetch("/api/events", { cache: "no-store" })
       .then(async (res) => {
         const data = (await res.json()) as { events?: LiveEvent[]; error?: string };
         if (!res.ok) {
@@ -41,9 +40,9 @@ export function useLiveEvents() {
   const [error, setError] = useState<string | null>(null);
   const debounceRef = useRef<number | null>(null);
 
-  const load = useCallback(async (bypassCache = false) => {
+  const load = useCallback(async () => {
     try {
-      const list = await fetchPublishedEvents(bypassCache);
+      const list = await fetchPublishedEvents();
       setEvents(list);
       setError(null);
     } catch (err) {
@@ -54,14 +53,14 @@ export function useLiveEvents() {
   }, []);
 
   useEffect(() => {
-    void load(false);
+    void load();
 
     const handleFocus = () => {
-      void load(true);
+      void load();
     };
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        void load(true);
+        void load();
       }
     };
 
@@ -80,8 +79,8 @@ export function useLiveEvents() {
           () => {
             if (debounceRef.current) window.clearTimeout(debounceRef.current);
             debounceRef.current = window.setTimeout(() => {
-              void load(true);
-            }, 3000);
+              void load();
+            }, 1000);
           }
         )
         .subscribe();
@@ -101,7 +100,7 @@ export function useLiveEvents() {
     };
   }, [load]);
 
-  const refresh = useCallback(() => load(true), [load]);
+  const refresh = useCallback(() => load(), [load]);
 
   return { events, loading, error, refresh };
 }

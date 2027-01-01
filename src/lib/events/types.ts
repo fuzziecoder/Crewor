@@ -28,6 +28,10 @@ export interface LiveEvent {
   roleTitle: string;
   headcount: number;
   confirmedCount: number;
+  maleHeadcount?: number | null;
+  femaleHeadcount?: number | null;
+  maleAccepted?: number;
+  femaleAccepted?: number;
   payType: EventPayType;
   listingTab: ListingTab;
   payAmountInr: number | null;
@@ -69,10 +73,20 @@ export interface RawDbEvent {
   created_at: string;
   organisations?: { name?: string | null; status?: string | null } | Array<{ name?: string | null; status?: string | null }> | null;
   venues?: { name?: string | null; city?: string | null; map_url?: string | null } | Array<{ name?: string | null; city?: string | null; map_url?: string | null }> | null;
-  positions?: Array<{ id?: string; title?: string | null; headcount?: number | null; confirmed_count?: number | null; pay_amount_inr?: number | null }> | null;
+  positions?: Array<{
+    id?: string;
+    title?: string | null;
+    headcount?: number | null;
+    confirmed_count?: number | null;
+    male_headcount?: number | null;
+    female_headcount?: number | null;
+    pay_amount_inr?: number | null;
+  }> | null;
   shifts?: Array<{ label?: string | null; start_at?: string | null; end_at?: string | null }> | null;
   benefits?: Array<{ label?: string | null }> | null;
   accepted_count?: number;
+  male_accepted?: number;
+  female_accepted?: number;
 }
 
 function getWhenTag(startIso: string | null | undefined): "today" | "tomorrow" | "upcoming" {
@@ -123,6 +137,14 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
   const headcount = positions.reduce((s, p) => s + (Number(p?.headcount) || 0), 0);
   const posConfirmed = positions.reduce((s, p) => s + (Number(p?.confirmed_count) || 0), 0);
   const confirmedCount = Math.max(posConfirmed, Number(row.accepted_count ?? 0));
+  const maleHeadcount =
+    primaryPos?.male_headcount !== null && primaryPos?.male_headcount !== undefined
+      ? Number(primaryPos.male_headcount)
+      : null;
+  const femaleHeadcount =
+    primaryPos?.female_headcount !== null && primaryPos?.female_headcount !== undefined
+      ? Number(primaryPos.female_headcount)
+      : null;
 
   const dateSource = firstShift?.start_at || row.created_at;
   const dateLabel = new Date(dateSource).toLocaleDateString("en-IN", {
@@ -165,6 +187,10 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
     roleTitle: primaryPos?.title || "Event Crew",
     headcount: headcount || 0,
     confirmedCount,
+    maleHeadcount,
+    femaleHeadcount,
+    maleAccepted: Number(row.male_accepted ?? 0),
+    femaleAccepted: Number(row.female_accepted ?? 0),
     payType,
     listingTab,
     payAmountInr:

@@ -530,18 +530,32 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <Link
-                    href={`/events/${evt.id}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
-                  >
-                    <span aria-hidden="true">↳</span>
-                    <span>View &amp; Apply</span>
-                  </Link>
-                  <span className="text-[11px] font-medium text-[var(--text-ash)]">
-                    {spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}
-                  </span>
-                </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <Link
+                      href={`/events/${evt.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                    >
+                      <span aria-hidden="true">↳</span>
+                      <span>View &amp; Apply</span>
+                    </Link>
+                    <div className="flex items-center gap-2 text-[11px] font-medium text-[var(--text-ash)]">
+                      {typeof evt.maleHeadcount === "number" || typeof evt.femaleHeadcount === "number" ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-bone)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-ink)]">
+                          {typeof evt.maleHeadcount === "number" ? (
+                            <span title="Male spots left">
+                              ♂ {Math.max(0, evt.maleHeadcount - (evt.maleAccepted ?? 0))}
+                            </span>
+                          ) : null}
+                          {typeof evt.femaleHeadcount === "number" ? (
+                            <span title="Female spots left">
+                              ♀ {Math.max(0, evt.femaleHeadcount - (evt.femaleAccepted ?? 0))}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      <span>{spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}</span>
+                    </div>
+                  </div>
               </article>
             );
           })}

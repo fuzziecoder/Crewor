@@ -57,6 +57,8 @@ export default function NewEventPage() {
   const [mapUrl, setMapUrl] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [headcount, setHeadcount] = useState("10");
+  const [maleHeadcount, setMaleHeadcount] = useState("");
+  const [femaleHeadcount, setFemaleHeadcount] = useState("");
   const [payType, setPayType] = useState<(typeof PAY_TYPES)[number]["value"]>("paid");
   const [payAmountInr, setPayAmountInr] = useState("");
   const [shiftDate, setShiftDate] = useState("");
@@ -215,6 +217,8 @@ export default function NewEventPage() {
           mapUrl,
           roleTitle,
           headcount: Number(headcount),
+          maleHeadcount: maleHeadcount ? Number(maleHeadcount) : null,
+          femaleHeadcount: femaleHeadcount ? Number(femaleHeadcount) : null,
           payType,
           payAmountInr: needsPayAmount ? Number(payAmountInr || 0) : null,
           shiftDate,
@@ -529,6 +533,30 @@ export default function NewEventPage() {
                   max={2000}
                   value={headcount}
                   onChange={(e) => setHeadcount(e.target.value)}
+                  className={inputClassName}
+                />
+              </Field>
+
+              <Field label="Male spots (optional)" hint="Requires stated reason below">
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={maleHeadcount}
+                  onChange={(e) => setMaleHeadcount(e.target.value)}
+                  placeholder="e.g. 5"
+                  className={inputClassName}
+                />
+              </Field>
+
+              <Field label="Female spots (optional)" hint="Requires stated reason below">
+                <input
+                  type="number"
+                  min={0}
+                  max={2000}
+                  value={femaleHeadcount}
+                  onChange={(e) => setFemaleHeadcount(e.target.value)}
+                  placeholder="e.g. 5"
                   className={inputClassName}
                 />
               </Field>

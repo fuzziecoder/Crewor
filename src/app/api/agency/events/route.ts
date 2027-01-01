@@ -72,6 +72,8 @@ const manualEventPayloadSchema = z
     payType: payTypeSchema,
     payAmountInr: z.number().int().min(0).max(500000).nullable().optional(),
     headcount: z.number().int().min(1, "Headcount must be at least 1").max(2000),
+    maleHeadcount: z.number().int().min(0).max(2000).nullable().optional(),
+    femaleHeadcount: z.number().int().min(0).max(2000).nullable().optional(),
     roleTitle: z
       .string()
       .trim()
@@ -293,6 +295,28 @@ export async function POST(request: Request) {
         { error: "Event created, but could not save position details." },
         { status: 400 }
       );
+    }
+
+    // Best-effort save of optional gender split spot counts
+    if (
+      parsed.data.maleHeadcount !== null &&
+      parsed.data.maleHeadcount !== undefined
+    ) {
+      await supabase
+        .from("positions")
+        .update({
+          male_headcount: parsed.data.maleHeadcount,
+          female_headcount: parsed.data.femaleHeadcount ?? null,
+        })
+        .eq("id", positionRow.id);
+    } else if (
+      parsed.data.femaleHeadcount !== null &&
+      parsed.data.femaleHeadcount !== undefined
+    ) {
+      await supabase
+        .from("positions")
+        .update({ female_headcount: parsed.data.femaleHeadcount })
+        .eq("id", positionRow.id);
     }
 
     // 4. Multi-day / single-day shift schedule
