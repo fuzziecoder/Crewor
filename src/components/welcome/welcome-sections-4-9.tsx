@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HowItWorksPhone } from "@/components/welcome/how-it-works-phone";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
@@ -95,6 +96,19 @@ export function WelcomeSections4To9() {
   const scopeRef = useRef<HTMLDivElement>(null);
   const [activeStep, setActiveStep] = useState(0);
   const [featureIndex, setFeatureIndex] = useState(0);
+  const [pausedAuto, setPausedAuto] = useState(false);
+
+  // Gentle auto-cycle on smaller screens / idle viewing so the phone animation feels alive
+  useEffect(() => {
+    if (pausedAuto) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    const id = window.setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % HOW_STEPS.length);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [pausedAuto]);
 
   useGSAP(
     () => {
@@ -307,26 +321,19 @@ export function WelcomeSections4To9() {
               })}
             </div>
 
-            {/* Phone mockup */}
-            <div className="flex justify-center lg:col-span-6">
-              <div className="w-[270px] rounded-[40px] border-[6px] border-[#1A1E1F] bg-white p-4">
-                <div className="mx-auto mb-5 h-5 w-24 rounded-full bg-[#1A1E1F]" />
-                <div className="flex h-[320px] flex-col justify-between rounded-[24px] bg-[#1A1E1F] p-5 text-white">
-                  <div className="flex items-center justify-between font-mono text-[10px]">
-                    <span className="text-[#DCFCE7]">{HOW_STEPS[activeStep]?.screenLabel}</span>
-                    <span>{HOW_STEPS[activeStep]?.num}/03</span>
-                  </div>
-                  <div className="space-y-2">
-                    <h4 className="font-display text-2xl font-medium leading-tight">
-                      {HOW_STEPS[activeStep]?.title}
-                    </h4>
-                    <p className="text-xs text-white/75">{HOW_STEPS[activeStep]?.screenLine}</p>
-                  </div>
-                  <div className="rounded-full bg-[#DCFCE7] py-2.5 text-center text-xs font-semibold text-[#1A1E1F]">
-                    Crewor App
-                  </div>
-                </div>
-              </div>
+            {/* Animated Phone Mockup (inspired by reference mobile UI in Crewor Aurora theme) */}
+            <div
+              className="flex justify-center lg:col-span-6"
+              onMouseEnter={() => setPausedAuto(true)}
+              onMouseLeave={() => setPausedAuto(false)}
+            >
+              <HowItWorksPhone
+                activeStep={activeStep}
+                onSelectStep={(idx) => {
+                  setPausedAuto(true);
+                  setActiveStep(idx);
+                }}
+              />
             </div>
           </div>
         </div>
