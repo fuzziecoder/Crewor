@@ -33,7 +33,7 @@ export default async function SchedulePage() {
       "id, status, created_at, events(title, city, venues(name)), positions(title)"
     )
     .eq("worker_id", session.userId)
-    .in("status", ["shortlisted", "selected", "confirmed"])
+    .in("status", ["shortlisted", "selected"])
     .order("created_at", { ascending: false });
 
   if (error) {

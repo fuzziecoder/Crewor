@@ -37,6 +37,7 @@ export interface LiveEvent {
   applyOpen: boolean;
   isVolunteer?: boolean;
   description: string;
+  coverImageUrl?: string | null;
   coverGradient: string;
   friendsGoing: string[];
 }
@@ -64,6 +65,7 @@ export interface RawDbEvent {
   apply_open_at?: string | null;
   apply_close_at?: string | null;
   dress_code?: string | null;
+  cover_image_url?: string | null;
   created_at: string;
   organisations?: { name?: string | null; status?: string | null } | Array<{ name?: string | null; status?: string | null }> | null;
   venues?: { name?: string | null; city?: string | null; map_url?: string | null } | Array<{ name?: string | null; city?: string | null; map_url?: string | null }> | null;
@@ -173,6 +175,7 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
     applyOpen,
     isVolunteer: Boolean(row.is_volunteer),
     description: row.description || "",
+    coverImageUrl: row.cover_image_url || null,
     coverGradient: CATEGORY_GRADIENTS[category],
     friendsGoing: [],
   };

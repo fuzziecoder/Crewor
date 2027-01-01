@@ -72,10 +72,12 @@ export async function PATCH(
     ? `CRW-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`
     : null;
 
+  const dbStatus = parsed.data.status === "confirmed" ? "selected" : parsed.data.status;
+
   // Always update core `status` first so missing optional columns never block status updates
   const { data: updated, error } = await supabase
     .from("applications")
-    .update({ status: parsed.data.status })
+    .update({ status: dbStatus })
     .eq("id", id)
     .select("id, status")
     .single();

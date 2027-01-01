@@ -396,6 +396,63 @@ export default function HomePage() {
         )}
       </div>
 
+      {/* Latest Feed Carousel (mint card style with Live pill + crew spots + Join/View CTA) */}
+      {!eventsLoading && events.length > 0 ? (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-sm font-medium text-[var(--text-ink)]">
+              Latest shifts
+            </h2>
+            <span className="text-[11px] text-[var(--text-ash)]">Swipe →</span>
+          </div>
+          <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
+            {events.slice(0, 6).map((evt) => {
+              const spotsLeft = getSpotsLeft(evt.id, evt.headcount, evt.confirmedCount);
+              return (
+                <div
+                  key={`latest-${evt.id}`}
+                  className="min-w-[270px] snap-start rounded-[22px] bg-[#E6F9D8] p-4 text-[#111315] sm:min-w-[300px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="line-clamp-2 font-display text-base leading-snug font-medium">
+                        {evt.title}
+                      </h3>
+                      <p className="mt-0.5 truncate text-xs text-[#4B5563]">
+                        @{evt.agency.toLowerCase().replace(/\s+/g, "_")} · {evt.city}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#111315]">
+                      Live
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2">
+                    <div className="flex items-center -space-x-1.5">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#E6F9D8] bg-[#111315] text-[10px] font-semibold text-white">
+                        {evt.agency.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#E6F9D8] bg-[#374151] text-[10px] font-semibold text-white">
+                        C
+                      </span>
+                      <span className="flex h-7 items-center justify-center rounded-full border-2 border-[#E6F9D8] bg-[#111315] px-2 text-[10px] font-semibold text-white">
+                        +{spotsLeft}
+                      </span>
+                    </div>
+                    <Link
+                      href={`/events/${evt.id}`}
+                      className="rounded-full bg-[#111315] px-4 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+                    >
+                      {evt.payAmountInr ? `₹${evt.payAmountInr}` : "Apply"}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       {eventsLoading ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
           {[0, 1, 2].map((i) => (
@@ -424,56 +481,63 @@ export default function HomePage() {
           {events.map((evt) => {
             const saved = isSaved(evt.id);
             const spotsLeft = getSpotsLeft(evt.id, evt.headcount, evt.confirmedCount);
+            const hasCover = Boolean(evt.coverImageUrl);
+
             return (
               <article
                 key={evt.id}
-                className="overflow-hidden rounded-[22px] border border-[var(--border-hairline)] bg-[var(--surface-paper)]"
+                className="flex flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] p-4 transition hover:border-[var(--surface-obsidian)]/40"
               >
-                <div
-                  className="relative flex h-40 flex-col justify-between p-3.5 text-white"
-                  style={{ background: evt.coverGradient }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium capitalize backdrop-blur-md">
-                      {evt.listingTab.replace("_", " ")}
+                <div className="space-y-2.5">
+                  {hasCover ? (
+                    <div className="relative h-36 w-full overflow-hidden rounded-[14px] bg-[var(--surface-bone)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={evt.coverImageUrl!}
+                        alt={evt.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-medium text-[#111315]">
+                      {evt.payAmountInr ? `₹${evt.payAmountInr} · ${evt.payType}` : evt.payType.replace("_", " ")} · {evt.city}
                     </span>
                     <button
                       type="button"
                       aria-label={saved ? "Unsave event" : "Save event"}
                       onClick={() => toggleSave(evt.id)}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 backdrop-blur-md"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)]"
                     >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? "#DCFCE7" : "none"} stroke={saved ? "#DCFCE7" : "#FFFFFF"} strokeWidth="2">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? "#111315" : "none"} stroke="#111315" strokeWidth="2">
                         <path d="M12 20.5 4.9 13.6a4.8 4.8 0 0 1 6.8-6.8L12 7.1l.3-.3a4.8 4.8 0 1 1 6.8 6.8L12 20.5Z" />
                       </svg>
                     </button>
                   </div>
 
-                  <div>
-                    <p className="text-[11px] opacity-85">
-                      {evt.city} · {evt.agency} {evt.agencyVerified ? "✓" : ""}
+                  <div className="space-y-1.5">
+                    <h3 className="font-display text-lg leading-snug font-medium text-[var(--text-ink)]">
+                      {evt.title}
+                    </h3>
+                    <p className="line-clamp-3 text-xs leading-relaxed text-[var(--text-ash)]">
+                      {evt.description || `${evt.roleTitle} at ${evt.venue} · ${evt.dateLabel} · ${evt.shiftLabel}`}
                     </p>
-                    <h3 className="font-display text-lg leading-tight font-medium">{evt.title}</h3>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 p-3.5">
-                  <div className="space-y-0.5 text-xs">
-                    <p className="font-medium text-[var(--text-ink)]">
-                      {evt.payAmountInr ? `₹${evt.payAmountInr} · ${evt.payType}` : evt.payType.replace("_", " ")} ·{" "}
-                      {spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}
-                    </p>
-                    <p className="text-[var(--text-ash)]">
-                      {evt.dateLabel} · {evt.shiftLabel}
-                    </p>
-                  </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
                   <Link
                     href={`/events/${evt.id}`}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface-obsidian)] text-white"
-                    aria-label={`Open ${evt.title}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
                   >
-                    →
+                    <span aria-hidden="true">↳</span>
+                    <span>View &amp; Apply</span>
                   </Link>
+                  <span className="text-[11px] font-medium text-[var(--text-ash)]">
+                    {spotsLeft === 0 ? "Full" : `${spotsLeft} spots left`}
+                  </span>
                 </div>
               </article>
             );

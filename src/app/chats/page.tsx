@@ -14,7 +14,7 @@ export default async function ChatsPage() {
     .from("applications")
     .select("event_id, events(id, title, city)")
     .eq("worker_id", session.userId)
-    .in("status", ["shortlisted", "selected", "confirmed"])
+    .in("status", ["shortlisted", "selected"])
     .order("created_at", { ascending: false });
 
   const groups = (appRows ?? [])

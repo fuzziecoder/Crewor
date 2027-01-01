@@ -74,6 +74,7 @@ export default function NewEventPage() {
   const [applyOpenAt, setApplyOpenAt] = useState("");
   const [applyCloseAt, setApplyCloseAt] = useState("");
   const [description, setDescription] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
   const [isVolunteer, setIsVolunteer] = useState(false);
   const [genderRequirement, setGenderRequirement] = useState("");
   const [genderRequirementReason, setGenderRequirementReason] = useState("");
@@ -191,6 +192,7 @@ export default function NewEventPage() {
           applyOpenAt,
           applyCloseAt,
           description,
+          coverImageUrl: coverImageUrl.trim() || undefined,
           isVolunteer,
           genderRequirement,
           genderRequirementReason,
@@ -342,12 +344,24 @@ export default function NewEventPage() {
               </Field>
 
               <div className="sm:col-span-2">
-                <Field label="Description" hint="Key briefing notes, reporting instructions, and expectations">
+                <Field label="About this event" hint="Shown directly on the volunteer feed card and event detail page">
                   <textarea
                     rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Describe the event and crew duties..."
+                    placeholder="Write a brief overview about the event, expectations, and crew duties..."
+                    className={inputClassName}
+                  />
+                </Field>
+              </div>
+
+              <div className="sm:col-span-2">
+                <Field label="Cover image URL (optional, .webp preferred)" hint="Leave blank for a clean text-only feed card">
+                  <input
+                    type="url"
+                    value={coverImageUrl}
+                    onChange={(e) => setCoverImageUrl(e.target.value)}
+                    placeholder="https://.../event-cover.webp"
                     className={inputClassName}
                   />
                 </Field>

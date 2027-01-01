@@ -104,6 +104,12 @@ const manualEventPayloadSchema = z
       .optional()
       .default("")
       .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed"),
+    coverImageUrl: z
+      .string()
+      .trim()
+      .url("Enter a valid image URL")
+      .refine((v) => v.startsWith("https://") || v.startsWith("http://"))
+      .optional(),
     isVolunteer: z.boolean().optional().default(false),
     genderRequirement: z.string().trim().max(40).optional().default(""),
     genderRequirementReason: z.string().trim().max(240).optional().default(""),
@@ -245,6 +251,14 @@ export async function POST(request: Request) {
         { error: "Could not create event. Please check your details and try again." },
         { status: 400 }
       );
+    }
+
+    // Best-effort optional cover image URL
+    if (parsed.data.coverImageUrl) {
+      await supabase
+        .from("events")
+        .update({ cover_image_url: parsed.data.coverImageUrl })
+        .eq("id", eventRow.id);
     }
 
     // 3. Create primary position
