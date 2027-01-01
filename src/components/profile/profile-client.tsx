@@ -736,12 +736,20 @@ export function ProfileClient({
                 <p className="font-medium text-[var(--text-ink)]">Signed-in email</p>
                 <p className="text-[var(--text-ash)]">{initialData.email}</p>
               </div>
-              <Link
-                href="/forgot-password"
-                className="inline-flex items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
-              >
-                Reset password
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/forgot-password"
+                  className="inline-flex items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                >
+                  Reset password
+                </Link>
+                <Link
+                  href="/delete-account"
+                  className="inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 transition hover:bg-red-100"
+                >
+                  Delete account
+                </Link>
+              </div>
             </div>
           </Card>
 

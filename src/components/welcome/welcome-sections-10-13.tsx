@@ -395,9 +395,10 @@ export function WelcomeSections10To13({
               <div className="space-y-2">
                 <p className="font-semibold">Legal</p>
                 <div className="flex flex-col gap-1.5 text-[#1A1E1F]/70">
-                  <Link href="/welcome">Privacy</Link>
-                  <Link href="/welcome">Terms</Link>
-                  <Link href="/welcome">18+ Policy</Link>
+                  <Link href="/privacy">Privacy Policy</Link>
+                  <Link href="/terms">Terms of Service</Link>
+                  <Link href="/refund">Refund &amp; Cancellation</Link>
+                  <Link href="/delete-account">Delete Account</Link>
                 </div>
               </div>
             </div>
