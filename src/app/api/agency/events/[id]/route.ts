@@ -53,13 +53,23 @@ async function verifyOwnership(eventId: string) {
     return { error: NextResponse.json({ error: "Sign in required." }, { status: 401 }) };
   }
 
-  const { data: evt } = await supabase
+  const { data: evt, error: evtErr } = await supabase
     .from("events")
     .select(
-      "id, org_id, title, category, city, description, dress_code, pay_type, status, is_paused, is_volunteer, apply_open_at, apply_close_at, organisations(status), venues(id, name, map_url), positions(id, title, headcount, pay_amount_inr)"
+      "id, org_id, title, category, city, description, dress_code, pay_type, status, is_volunteer, apply_open_at, apply_close_at, organisations(status), venues(id, name, map_url), positions(id, title, headcount, pay_amount_inr)"
     )
     .eq("id", eventId)
     .maybeSingle();
+
+  if (evtErr) {
+    console.error("[agency/events/[id]] select error:", evtErr.code, evtErr.message);
+    return {
+      error: NextResponse.json(
+        { error: `Could not load event: ${evtErr.message}` },
+        { status: 400 }
+      ),
+    };
+  }
 
   if (!evt) {
     return { error: NextResponse.json({ error: "Event not found." }, { status: 404 }) };
@@ -150,10 +160,22 @@ export async function PATCH(
   }
 
   if (Object.keys(updateFields).length > 0) {
-    const { error: updateErr } = await auth.supabase
+    let { error: updateErr } = await auth.supabase
       .from("events")
       .update(updateFields)
       .eq("id", id);
+
+    // Gracefully retry without is_paused if extensions migration isn't applied yet
+    if (updateErr && "is_paused" in updateFields && /is_paused/i.test(updateErr.message)) {
+      const rest = { ...updateFields };
+      delete rest.is_paused;
+      if (Object.keys(rest).length > 0) {
+        const retry = await auth.supabase.from("events").update(rest).eq("id", id);
+        updateErr = retry.error;
+      } else {
+        updateErr = null;
+      }
+    }
 
     if (updateErr) {
       return NextResponse.json(
