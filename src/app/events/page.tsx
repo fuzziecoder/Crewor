@@ -83,7 +83,7 @@ export default function HomePage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { isSaved, toggleSave } = useSavedEvents();
   const { getSpotsLeft } = useAcceptedEvents();
-  const { events: liveEvents } = useLiveEvents();
+  const { events: liveEvents, loading: eventsLoading } = useLiveEvents();
   const userRole = useResolvedAppRole();
 
   const hasCustomCityRef = useRef(false);
@@ -396,7 +396,16 @@ export default function HomePage() {
         )}
       </div>
 
-      {events.length === 0 ? (
+      {eventsLoading ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-56 animate-pulse rounded-[22px] border border-[var(--border-hairline)] bg-[var(--surface-paper)]"
+            />
+          ))}
+        </div>
+      ) : events.length === 0 ? (
         <EmptyState
           title={normalizedQuery ? `No results for "${query.trim()}"` : "No listings in this tab"}
           description="Try a different keyword, city, or category chip to see open opportunities."

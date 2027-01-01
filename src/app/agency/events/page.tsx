@@ -5,6 +5,9 @@ import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { getAppSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 interface AgencyEventSummary {
   id: string;
   title: string;
@@ -27,22 +30,41 @@ export default async function AgencyEventsPage() {
     .from("memberships")
     .select("org_id")
     .eq("user_id", session.userId)
-    .limit(1);
+    .limit(10);
 
-  const orgId = memberships?.[0]?.org_id;
-  if (orgId) {
-    // Strict agency ownership: ONLY events where org_id matches this agency
-    const { data: rows } = await supabase
+  const ownedOrgIds = (memberships ?? []).map((m) => String(m.org_id)).filter(Boolean);
+  if (ownedOrgIds.length > 0) {
+    let { data: rows } = await supabase
       .from("events")
       .select(
         "id, title, city, status, created_at, positions(headcount, confirmed_count), applications(id)"
       )
-      .eq("org_id", orgId)
+      .in("org_id", ownedOrgIds)
       .order("created_at", { ascending: false });
+
+    const { error: rowsErr } = rows
+      ? { error: null }
+      : await supabase
+          .from("events")
+          .select("id")
+          .in("org_id", ownedOrgIds)
+          .limit(1);
+
+    if (rowsErr) {
+      console.error("[agency/events] events join error:", rowsErr.code, rowsErr.message);
+      const fallback = await supabase
+        .from("events")
+        .select("id, title, city, status, created_at, positions(headcount, confirmed_count)")
+        .in("org_id", ownedOrgIds)
+        .order("created_at", { ascending: false });
+      rows = fallback.data as typeof rows;
+    }
 
     orgEvents = (rows ?? []).map((row) => {
       const positions = Array.isArray(row.positions) ? row.positions : [];
-      const applications = Array.isArray(row.applications) ? row.applications : [];
+      const applications = Array.isArray((row as { applications?: unknown[] }).applications)
+        ? ((row as { applications?: unknown[] }).applications ?? [])
+        : [];
       const headcount = positions.reduce(
         (sum: number, p: { headcount?: number | null }) => sum + (Number(p?.headcount) || 0),
         0

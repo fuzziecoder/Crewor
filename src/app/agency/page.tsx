@@ -5,6 +5,9 @@ import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { getAppSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 interface AgencyEventCard {
   id: string;
   title: string;
@@ -24,36 +27,55 @@ export default async function AgencyDashboardPage() {
   let orgEvents: AgencyEventCard[] = [];
   let orgName = session.orgName ?? "Agency Home";
   let orgStatus = "pending";
+  let queryError: string | null = null;
 
   const { data: memberships } = await supabase
     .from("memberships")
-    .select("org_id, organisations(name, status)")
+    .select("org_id, role, organisations(name, status)")
     .eq("user_id", session.userId)
-    .limit(1);
+    .limit(10);
 
-  const orgId = memberships?.[0]?.org_id;
-  const rawOrg = memberships?.[0]?.organisations as
+  const ownedOrgIds = (memberships ?? []).map((m) => String(m.org_id)).filter(Boolean);
+  const firstRawOrg = memberships?.[0]?.organisations as
     | { name?: string; status?: string }
     | Array<{ name?: string; status?: string }>
     | null
     | undefined;
-  const orgObj = Array.isArray(rawOrg) ? rawOrg[0] : rawOrg;
+  const orgObj = Array.isArray(firstRawOrg) ? firstRawOrg[0] : firstRawOrg;
   if (orgObj?.name) orgName = orgObj.name;
   if (orgObj?.status) orgStatus = orgObj.status;
 
-  if (orgId) {
-    // Strictly owned events ONLY — show ALL events created by this agency
-    const { data: rows } = await supabase
+  if (ownedOrgIds.length > 0) {
+    // Query across ALL orgs this user belongs to (never silently drop events on join issues)
+    let { data: rows, error: rowsErr } = await supabase
       .from("events")
       .select(
         "id, title, city, status, created_at, positions(headcount, confirmed_count), applications(id)"
       )
-      .eq("org_id", orgId)
+      .in("org_id", ownedOrgIds)
       .order("created_at", { ascending: false });
+
+    // Fallback query without nested applications join if RLS/join returns error
+    if (rowsErr) {
+      console.error("[agency/dashboard] events join error:", rowsErr.code, rowsErr.message);
+      const fallback = await supabase
+        .from("events")
+        .select("id, title, city, status, created_at, positions(headcount, confirmed_count)")
+        .in("org_id", ownedOrgIds)
+        .order("created_at", { ascending: false });
+      rows = fallback.data as typeof rows;
+      rowsErr = fallback.error;
+    }
+
+    if (rowsErr) {
+      queryError = rowsErr.message;
+    }
 
     orgEvents = (rows ?? []).map((row) => {
       const positions = Array.isArray(row.positions) ? row.positions : [];
-      const applications = Array.isArray(row.applications) ? row.applications : [];
+      const applications = Array.isArray((row as { applications?: unknown[] }).applications)
+        ? ((row as { applications?: unknown[] }).applications ?? [])
+        : [];
       const headcount = positions.reduce(
         (sum: number, p: { headcount?: number | null }) => sum + (Number(p?.headcount) || 0),
         0
@@ -133,6 +155,12 @@ export default async function AgencyDashboardPage() {
           </Link>
         </div>
       </Card>
+
+      {queryError ? (
+        <Card variant="paper" className="border-red-200 bg-red-50 py-2.5 text-xs text-red-800">
+          Could not load your events: {queryError}
+        </Card>
+      ) : null}
 
       <div className="space-y-2">
         <p className="text-xs font-medium text-[var(--text-ash)]">
