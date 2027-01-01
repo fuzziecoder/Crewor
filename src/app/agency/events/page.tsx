@@ -121,6 +121,9 @@ export default async function AgencyEventsPage() {
               >
                 Manage event →
               </Link>
+              <Link href={`/agency/events/${evt.id}/edit`} className="underline">
+                Edit / Delete
+              </Link>
               <Link href={`/agency/events/${evt.id}?tab=applications`} className="underline">
                 Applications ({evt.applicationCount})
               </Link>
