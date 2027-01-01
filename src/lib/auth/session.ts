@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { isAllowedAdminEmail } from "@/lib/auth/admin";
 import { sanitizeNextPath as sanitizeSafePath } from "@/lib/auth/redirects";
 
 export type AppRole = "worker" | "agency" | "team_leader";
@@ -136,7 +137,11 @@ export async function getAppSession(): Promise<AppSession | null> {
       userId: user.id,
       email: user.email,
       role,
-      isAdmin: Boolean(profile?.is_admin),
+      // Strict defense-in-depth: platform admin access is restricted exclusively
+      // to creworadmin@gmail.com (verified email) AND profile.is_admin = true.
+      isAdmin:
+        Boolean(profile?.is_admin) &&
+        isAllowedAdminEmail(user.email, user.email_confirmed_at ?? null),
       onboarded,
       name: profile?.display_name ?? fallbackName,
       dob: profile?.dob ?? undefined,

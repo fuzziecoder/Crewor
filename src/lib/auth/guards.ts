@@ -1,3 +1,4 @@
+import { isAllowedAdminEmail } from "@/lib/auth/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { OrgRole, Profile } from "@/types/database";
 
@@ -16,7 +17,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, display_name, dob, city, skills, avatar_path, is_admin, age_confirmed_at, created_at, updated_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -32,6 +33,10 @@ export async function requireUser() {
 }
 
 export async function requireAdmin(): Promise<Profile> {
+  const user = await requireUser();
+  if (!isAllowedAdminEmail(user.email, user.email_confirmed_at ?? null)) {
+    throw new Error("FORBIDDEN_ADMIN_ONLY");
+  }
   const profile = await getCurrentProfile();
   if (!profile || !profile.is_admin) {
     throw new Error("FORBIDDEN_ADMIN_ONLY");

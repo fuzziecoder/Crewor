@@ -1,21 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveEvent } from "@/lib/events/types";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * Loads live published events from Supabase via `/api/events` and stays
- * synchronized in REAL TIME using Supabase Realtime `postgres_changes`.
+ * Loads live published events from Supabase via cached `/api/events` and stays
+ * fresh using a single debounced Realtime listener on `public.events`
+ * (minimizes Supabase Free Tier connections & egress).
  */
 export function useLiveEvents() {
   const [events, setEvents] = useState<LiveEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const debounceRef = useRef<number | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (bypassCache = false) => {
     try {
-      const res = await fetch("/api/events", { cache: "no-store" });
+      const res = await fetch("/api/events", {
+        cache: bypassCache ? "no-store" : "default",
+      });
       const data = (await res.json()) as { events?: LiveEvent[]; error?: string };
       if (!res.ok) {
         setError(data.error || "Could not load events.");
@@ -31,9 +35,9 @@ export function useLiveEvents() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load(false);
 
-    // Subscribe to realtime inserts/updates/deletes on public.events
+    // Subscribe only to public.events with a 3s debounce so bulk edits don't spam refetches.
     let cleanup: (() => void) | undefined;
     try {
       const supabase = createClient();
@@ -43,19 +47,16 @@ export function useLiveEvents() {
           "postgres_changes",
           { event: "*", schema: "public", table: "events" },
           () => {
-            void load();
-          }
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "positions" },
-          () => {
-            void load();
+            if (debounceRef.current) window.clearTimeout(debounceRef.current);
+            debounceRef.current = window.setTimeout(() => {
+              void load(true);
+            }, 3000);
           }
         )
         .subscribe();
 
       cleanup = () => {
+        if (debounceRef.current) window.clearTimeout(debounceRef.current);
         void supabase.removeChannel(channel);
       };
     } catch {
@@ -67,5 +68,7 @@ export function useLiveEvents() {
     };
   }, [load]);
 
-  return { events, loading, error, refresh: load };
+  const refresh = useCallback(() => load(true), [load]);
+
+  return { events, loading, error, refresh };
 }

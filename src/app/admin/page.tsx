@@ -13,5 +13,10 @@ export default async function AdminPage() {
     redirect(getHomeRouteForRole(session.role));
   }
 
-  return <AdminConsoleClient />;
+  return (
+    <AdminConsoleClient
+      adminEmail={session.email}
+      adminName={session.name || "Admin"}
+    />
+  );
 }
