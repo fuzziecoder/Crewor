@@ -6,6 +6,9 @@ import { Badge, Card, EmptyState } from "@/components/ui/primitives";
 import { getAppSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 interface ShiftTicket {
   id: string;
   eventTitle: string;
@@ -22,14 +25,20 @@ export default async function SchedulePage() {
   if (!session) redirect("/login?next=/schedule");
 
   const supabase = await createClient();
-  const { data: appRows } = await supabase
+
+  // Keep query strictly on core Phase 1 columns so it works regardless of extension migration state
+  const { data: appRows, error } = await supabase
     .from("applications")
     .select(
-      "id, status, qr_pass_code, created_at, events(title, city, venues(name)), positions(title), shifts(label, start_at)"
+      "id, status, created_at, events(title, city, venues(name)), positions(title)"
     )
     .eq("worker_id", session.userId)
     .in("status", ["shortlisted", "selected", "confirmed"])
     .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("[schedule] load error:", error.code, error.message);
+  }
 
   const tickets: ShiftTicket[] = (appRows ?? []).map((row) => {
     const rawEvt = row.events as
@@ -38,8 +47,9 @@ export default async function SchedulePage() {
       | null;
     const evt = Array.isArray(rawEvt) ? rawEvt[0] : rawEvt;
     const venueObj = Array.isArray(evt?.venues) ? evt?.venues[0] : evt?.venues;
-    const posObj = Array.isArray(row.positions) ? row.positions[0] : (row.positions as { title?: string } | null);
-    const shiftObj = Array.isArray(row.shifts) ? row.shifts[0] : (row.shifts as { label?: string; start_at?: string } | null);
+    const posObj = Array.isArray(row.positions)
+      ? row.positions[0]
+      : (row.positions as { title?: string } | null);
 
     const status: ShiftTicket["status"] =
       row.status === "confirmed"
@@ -48,31 +58,23 @@ export default async function SchedulePage() {
         ? "selected"
         : "shortlisted";
 
-    const rawCode =
-      (row as { qr_pass_code?: string | null }).qr_pass_code ||
-      `CRW-${String(row.id).replace(/-/g, "").slice(0, 10).toUpperCase()}`;
+    const code = `CRW-${String(row.id).replace(/-/g, "").slice(0, 10).toUpperCase()}`;
 
-    const dateLabel = shiftObj?.start_at
-      ? new Date(shiftObj.start_at).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        })
-      : new Date(row.created_at).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        });
+    const dateLabel = new Date(row.created_at).toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
     return {
       id: String(row.id),
       eventTitle: evt?.title || "Crewor Event",
       dateLabel,
-      timeLabel: shiftObj?.label || "Check event details",
+      timeLabel: "Check event briefing",
       venue: venueObj?.name || evt?.city || "Venue TBA",
       roleTitle: posObj?.title || "Volunteer Crew",
       status,
-      code: rawCode,
+      code,
     };
   });
 
@@ -80,7 +82,7 @@ export default async function SchedulePage() {
     <AppShell
       role={session.role}
       title="My Shifts"
-      subtitle="Shortlisted and confirmed shifts include your unique QR check-in pass."
+      subtitle="Shortlisted, selected, and confirmed shifts include your unique QR check-in pass."
     >
       <div className="flex flex-wrap gap-2">
         <Link

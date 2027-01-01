@@ -18,12 +18,15 @@ export function EventDetailClient({
   event,
   formFields = [],
   alreadyApplied = false,
+  applicationStatus = null,
 }: {
   event: LiveEvent;
   formFields?: ApplyFormField[];
   alreadyApplied?: boolean;
+  applicationStatus?: string | null;
 }) {
   const [applied, setApplied] = useState(alreadyApplied);
+  const [currentStatus, setCurrentStatus] = useState<string | null>(applicationStatus);
   const [showApplyForm, setShowApplyForm] = useState(false);
   const { isSaved, toggleSave } = useSavedEvents();
   const { isFollowing, toggleFollow } = useFollowedAgencies();
@@ -172,20 +175,37 @@ export function EventDetailClient({
 
       {/* Sticky Apply CTA */}
       <div className="pb-safe fixed right-0 bottom-0 left-0 z-40 mx-auto w-full max-w-md border-t border-[var(--border-hairline)] bg-[var(--surface-paper)]/95 px-4 pt-3 backdrop-blur-md lg:max-w-4xl lg:rounded-t-[20px]">
-        <Button
-          fullWidth
-          onClick={() => setShowApplyForm(true)}
-          disabled={applied || confirmedByYou || isFull}
-          className="py-3.5"
-        >
-          {confirmedByYou
-            ? "Confirmed ✓"
-            : isFull
-            ? "Full · Waitlist only"
-            : applied
-            ? "Applied ✓ (awaiting offer)"
-            : "Apply · ₹0 fee"}
-        </Button>
+        {currentStatus && ["shortlisted", "selected", "confirmed"].includes(currentStatus) ? (
+          <Link
+            href="/schedule"
+            className="flex w-full items-center justify-center rounded-full bg-[var(--accent-volt)] py-3.5 text-sm font-semibold text-[var(--surface-obsidian)] transition hover:brightness-95"
+          >
+            {currentStatus === "confirmed"
+              ? "Confirmed ✓ · Open QR Pass in Shifts →"
+              : currentStatus === "selected"
+              ? "Selected ✓ · Open QR Pass in Shifts →"
+              : "Shortlisted ★ · Open QR Pass in Shifts →"}
+          </Link>
+        ) : (
+          <Button
+            fullWidth
+            onClick={() => setShowApplyForm(true)}
+            disabled={applied || confirmedByYou || isFull}
+            className="py-3.5"
+          >
+            {confirmedByYou
+              ? "Confirmed ✓"
+              : isFull
+              ? "Full · Waitlist only"
+              : currentStatus === "rejected"
+              ? "Not selected"
+              : currentStatus === "waitlisted"
+              ? "Waitlisted"
+              : applied
+              ? "Applied ✓ (awaiting review)"
+              : "Apply · ₹0 fee"}
+          </Button>
+        )}
       </div>
 
       {showApplyForm ? (
@@ -197,6 +217,7 @@ export function EventDetailClient({
           onSubmitted={() => {
             setShowApplyForm(false);
             setApplied(true);
+            setCurrentStatus("applied");
           }}
         />
       ) : null}

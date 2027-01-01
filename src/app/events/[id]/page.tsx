@@ -50,15 +50,15 @@ export default async function EventDetailPage({
     );
   }
 
-  let alreadyApplied = false;
+  let applicationStatus: string | null = null;
   if (authData.user) {
     const { data: existingApp } = await supabase
       .from("applications")
-      .select("id")
+      .select("id, status")
       .eq("event_id", id)
       .eq("worker_id", authData.user.id)
       .maybeSingle();
-    alreadyApplied = Boolean(existingApp);
+    applicationStatus = existingApp?.status ? String(existingApp.status) : null;
   }
 
   const formFields: ApplyFormField[] = (fieldRows ?? []).map((f) => {
@@ -84,7 +84,8 @@ export default async function EventDetailPage({
     <EventDetailClient
       event={event}
       formFields={formFields}
-      alreadyApplied={alreadyApplied}
+      alreadyApplied={Boolean(applicationStatus)}
+      applicationStatus={applicationStatus}
     />
   );
 }

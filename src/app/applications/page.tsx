@@ -21,19 +21,25 @@ export default function ApplicationsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/applications", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { applications: [] }))
-      .then((data: { applications?: LiveApplicationRow[] }) => {
-        if (!cancelled) setApplications(data.applications ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setApplications([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+    function loadApplications() {
+      fetch("/api/applications", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : { applications: [] }))
+        .then((data: { applications?: LiveApplicationRow[] }) => {
+          if (!cancelled) setApplications(data.applications ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setApplications([]);
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }
+    loadApplications();
+    const onFocus = () => loadApplications();
+    window.addEventListener("focus", onFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", onFocus);
     };
   }, []);
 

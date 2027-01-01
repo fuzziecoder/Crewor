@@ -1,11 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { isContactRevealStatus, resolveCardContact } from "@/lib/profile/contact-reveal";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const updateSchema = z.object({
-  status: z.enum(["applied", "shortlisted", "selected", "waitlisted", "rejected", "withdrawn"]),
+  status: z.enum(["applied", "shortlisted", "selected", "confirmed", "waitlisted", "rejected"]),
   internalNotes: z.string().trim().max(1000).optional(),
 });
 
@@ -30,13 +28,13 @@ export async function PATCH(
   }
 
   // Verify the application belongs to an event owned by this user's agency
-  const { data: app } = await supabase
+  const { data: app, error: appErr } = await supabase
     .from("applications")
-    .select("id, worker_id, event_id, qr_pass_code, events(org_id, title)")
+    .select("id, worker_id, event_id, events(org_id, title)")
     .eq("id", id)
     .maybeSingle();
 
-  if (!app) {
+  if (appErr || !app) {
     return NextResponse.json({ error: "Application not found or access denied." }, { status: 404 });
   }
 
@@ -67,27 +65,37 @@ export async function PATCH(
 
   const shouldIssueQr =
     parsed.data.status === "shortlisted" ||
-    parsed.data.status === "selected";
+    parsed.data.status === "selected" ||
+    parsed.data.status === "confirmed";
 
-  const qrPassCode =
-    app.qr_pass_code ||
-    (shouldIssueQr
-      ? `CRW-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`
-      : null);
+  const qrPassCode = shouldIssueQr
+    ? `CRW-${id.replace(/-/g, "").slice(0, 10).toUpperCase()}`
+    : null;
 
+  // Always update core `status` first so missing optional columns never block status updates
   const { data: updated, error } = await supabase
     .from("applications")
-    .update({
-      status: parsed.data.status,
-      internal_notes: parsed.data.internalNotes ?? undefined,
-      qr_pass_code: qrPassCode,
-    })
+    .update({ status: parsed.data.status })
     .eq("id", id)
-    .select("id, status, qr_pass_code")
+    .select("id, status")
     .single();
 
   if (error || !updated) {
-    return NextResponse.json({ error: "Could not update application status." }, { status: 400 });
+    console.error("[agency/applications] update error:", error?.code, error?.message);
+    return NextResponse.json(
+      { error: error?.message || "Could not update application status." },
+      { status: 400 }
+    );
+  }
+
+  // Best-effort update of optional extension columns if present in Postgres
+  if (qrPassCode || parsed.data.internalNotes !== undefined) {
+    const extras: Record<string, unknown> = {};
+    if (qrPassCode) extras.qr_pass_code = qrPassCode;
+    if (parsed.data.internalNotes !== undefined) {
+      extras.internal_notes = parsed.data.internalNotes;
+    }
+    await supabase.from("applications").update(extras).eq("id", id);
   }
 
   // Send in-app notification to volunteer
@@ -100,30 +108,8 @@ export async function PATCH(
     link: shouldIssueQr ? "/schedule" : "/applications",
   });
 
-  // Contact details are strictly hidden before selection and revealed automatically when status is 'selected'.
-  let contact = resolveCardContact({ status: parsed.data.status });
-
-  if (isContactRevealStatus(parsed.data.status)) {
-    try {
-      const admin = createAdminClient();
-      const [{ data: contactRow }, { data: authData }] = await Promise.all([
-        admin
-          .from("profile_contacts")
-          .select("phone")
-          .eq("user_id", app.worker_id)
-          .maybeSingle(),
-        admin.auth.admin.getUserById(app.worker_id),
-      ]);
-
-      contact = resolveCardContact({
-        status: parsed.data.status,
-        phone: contactRow?.phone ?? null,
-        email: authData?.user?.email ?? null,
-      });
-    } catch {
-      contact = resolveCardContact({ status: "applied" });
-    }
-  }
-
-  return NextResponse.json({ ok: true, application: updated, contact });
+  return NextResponse.json({
+    ok: true,
+    application: { ...updated, qr_pass_code: qrPassCode },
+  });
 }

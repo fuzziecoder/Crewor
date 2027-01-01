@@ -37,7 +37,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from("applications")
     .select(
-      "id, event_id, status, qr_pass_code, created_at, events(title, city, pay_type), positions(title, pay_amount_inr)"
+      "id, event_id, status, created_at, events(title, city, pay_type), positions(title, pay_amount_inr)"
     )
     .eq("worker_id", user.id)
     .order("created_at", { ascending: false });
