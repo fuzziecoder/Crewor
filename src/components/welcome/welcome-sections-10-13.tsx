@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BLOG_POSTS } from "@/lib/blog/posts";
+import type { LiveBlogPost } from "@/lib/blog/db";
 
 const MARQUEE_CATEGORIES = [
   "Weddings",
@@ -55,7 +55,11 @@ const FAQ_DATA = {
   ],
 };
 
-export function WelcomeSections10To13() {
+export function WelcomeSections10To13({
+  blogPosts = [],
+}: {
+  blogPosts?: LiveBlogPost[];
+}) {
   const [paused, setPaused] = useState(false);
   const [dayRate, setDayRate] = useState(1200);
   const [shifts, setShifts] = useState(8);
@@ -274,24 +278,43 @@ export function WelcomeSections10To13() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {BLOG_POSTS.slice(0, 3).map((post) => (
-              <Link
-                key={post.slug}
-                href={`/blog/${post.slug}`}
-                className="flex flex-col justify-between rounded-[24px] border border-[#1A1E1F]/10 bg-[#F5F6F7] p-6 transition hover:border-[#1A1E1F]"
-              >
-                <div className="space-y-2">
-                  <p className="font-mono text-[10px] tracking-widest text-[#1A1E1F]/55 uppercase">
-                    {post.date} · {post.tag}
-                  </p>
-                  <h3 className="font-display text-lg font-medium leading-snug">{post.title}</h3>
-                  <p className="text-xs leading-relaxed text-[#1A1E1F]/70">{post.excerpt}</p>
-                </div>
-                <span className="mt-5 text-xs font-semibold">Read guide →</span>
-              </Link>
-            ))}
-          </div>
+          {blogPosts.length === 0 ? (
+            <div className="rounded-[24px] border border-[#1A1E1F]/10 bg-[#F5F6F7] p-8 text-center text-xs text-[#1A1E1F]/65">
+              Guides and platform updates will appear here as soon as they are published from Admin.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {blogPosts.slice(0, 3).map((post) => (
+                <Link
+                  key={post.slug}
+                  href={`/blog/${post.slug}`}
+                  className="group flex flex-col overflow-hidden rounded-[24px] border border-[#1A1E1F]/10 bg-[#F5F6F7] transition hover:border-[#1A1E1F]"
+                >
+                  {post.coverImageUrl ? (
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#EEF0F2]">
+                      <Image
+                        src={post.coverImageUrl}
+                        alt={post.coverAlt || post.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 360px"
+                        className="object-cover transition duration-300 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="flex flex-1 flex-col justify-between p-6">
+                    <div className="space-y-2">
+                      <p className="font-mono text-[10px] tracking-widest text-[#1A1E1F]/55 uppercase">
+                        {post.date} · {post.tag} · {post.readingTimeMinutes} min read
+                      </p>
+                      <h3 className="font-display text-lg font-medium leading-snug">{post.title}</h3>
+                      <p className="text-xs leading-relaxed text-[#1A1E1F]/70">{post.excerpt}</p>
+                    </div>
+                    <span className="mt-5 text-xs font-semibold">Read guide →</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

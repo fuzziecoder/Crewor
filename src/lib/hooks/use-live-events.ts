@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LiveEvent } from "@/lib/events/types";
 import { createClient } from "@/lib/supabase/client";
 
@@ -8,9 +8,11 @@ import { createClient } from "@/lib/supabase/client";
 let cachedEvents: LiveEvent[] | null = null;
 let inflightPromise: Promise<LiveEvent[]> | null = null;
 
-async function fetchPublishedEvents(): Promise<LiveEvent[]> {
-  if (!inflightPromise) {
-    inflightPromise = fetch("/api/events", { cache: "no-store" })
+async function fetchPublishedEvents(bypassCache = false): Promise<LiveEvent[]> {
+  if (!inflightPromise || bypassCache) {
+    inflightPromise = fetch("/api/events", {
+      cache: bypassCache ? "no-store" : "default",
+    })
       .then(async (res) => {
         const data = (await res.json()) as { events?: LiveEvent[]; error?: string };
         if (!res.ok) {
@@ -30,18 +32,18 @@ async function fetchPublishedEvents(): Promise<LiveEvent[]> {
 /**
  * Fast, real-time live events hook:
  * 1. Paints immediately from in-memory cache if available (0ms perceived load).
- * 2. Revalidates immediately from `/api/events` (no stale cache).
- * 3. Subscribes to Supabase Realtime `postgres_changes` on `events` and `positions`.
- * 4. Refetches automatically on tab focus / visibilitychange so updates always appear quickly.
+ * 2. Revalidates from `/api/events` and refreshes on tab focus / visibilitychange.
+ * 3. Subscribes to a single debounced Realtime listener on `public.events` (3s debounce).
  */
 export function useLiveEvents() {
   const [events, setEvents] = useState<LiveEvent[]>(() => cachedEvents ?? []);
   const [loading, setLoading] = useState<boolean>(() => cachedEvents === null);
   const [error, setError] = useState<string | null>(null);
+  const debounceRef = useRef<number | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (bypassCache = false) => {
     try {
-      const list = await fetchPublishedEvents();
+      const list = await fetchPublishedEvents(bypassCache);
       setEvents(list);
       setError(null);
     } catch (err) {
@@ -52,20 +54,21 @@ export function useLiveEvents() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void load(false);
 
     const handleFocus = () => {
-      void load();
+      void load(true);
     };
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        void load();
+        void load(true);
       }
     };
 
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibility);
 
+    // Subscribe only to public.events with a 3s debounce so bulk edits don't spam refetches.
     let cleanupRealtime: (() => void) | undefined;
     try {
       const supabase = createClient();
@@ -75,19 +78,16 @@ export function useLiveEvents() {
           "postgres_changes",
           { event: "*", schema: "public", table: "events" },
           () => {
-            void load();
-          }
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "positions" },
-          () => {
-            void load();
+            if (debounceRef.current) window.clearTimeout(debounceRef.current);
+            debounceRef.current = window.setTimeout(() => {
+              void load(true);
+            }, 3000);
           }
         )
         .subscribe();
 
       cleanupRealtime = () => {
+        if (debounceRef.current) window.clearTimeout(debounceRef.current);
         void supabase.removeChannel(channel);
       };
     } catch {
@@ -101,5 +101,7 @@ export function useLiveEvents() {
     };
   }, [load]);
 
-  return { events, loading, error, refresh: load };
+  const refresh = useCallback(() => load(true), [load]);
+
+  return { events, loading, error, refresh };
 }

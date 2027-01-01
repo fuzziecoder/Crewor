@@ -95,44 +95,44 @@ export function signCloudinaryParams(
 }
 
 /**
- * Signed server-side upload to Cloudinary that automatically crops around the face
- * and converts the stored asset to optimized .webp format.
+ * Signed server-side upload to Cloudinary with forced .webp optimization.
  */
-export async function uploadProfilePhotoToCloudinary(
-  buffer: Buffer,
-  mimeType: string,
-  userId: string
-): Promise<CloudinaryUploadResult> {
+export async function uploadImageToCloudinary(options: {
+  buffer: Buffer;
+  mimeType: string;
+  folder: string;
+  publicIdPrefix: string;
+  transformation: string;
+}): Promise<CloudinaryUploadResult> {
   const config = getCloudinaryConfig();
   if (!config) {
     throw new Error("CLOUDINARY_NOT_CONFIGURED");
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const shortUserId = userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12) || "user";
-  const publicId = `worker-${shortUserId}-${timestamp}`;
-  const transformation = "c_fill,g_face,w_800,h_900,q_auto:good,f_webp";
+  const safePrefix = options.publicIdPrefix.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "img";
+  const publicId = `${safePrefix}-${timestamp}`;
 
   const paramsToSign: Record<string, string | number> = {
-    folder: config.folder,
+    folder: options.folder,
     format: "webp",
     public_id: publicId,
     timestamp,
-    transformation,
+    transformation: options.transformation,
   };
 
   const signature = signCloudinaryParams(paramsToSign, config.apiSecret);
 
   const form = new FormData();
-  const base64 = buffer.toString("base64");
-  form.append("file", `data:${mimeType};base64,${base64}`);
+  const base64 = options.buffer.toString("base64");
+  form.append("file", `data:${options.mimeType};base64,${base64}`);
   form.append("api_key", config.apiKey);
   form.append("timestamp", String(timestamp));
   form.append("signature", signature);
-  form.append("folder", config.folder);
+  form.append("folder", options.folder);
   form.append("public_id", publicId);
   form.append("format", "webp");
-  form.append("transformation", transformation);
+  form.append("transformation", options.transformation);
 
   const endpoint = `https://api.cloudinary.com/v1_1/${config.cloudName}/image/upload`;
   const res = await fetch(endpoint, {
@@ -163,6 +163,29 @@ export async function uploadProfilePhotoToCloudinary(
     height: data.height ?? 900,
     format: data.format ?? "webp",
   };
+}
+
+/**
+ * Signed server-side upload to Cloudinary that automatically crops around the face
+ * and converts the stored asset to optimized .webp format.
+ */
+export async function uploadProfilePhotoToCloudinary(
+  buffer: Buffer,
+  mimeType: string,
+  userId: string
+): Promise<CloudinaryUploadResult> {
+  const config = getCloudinaryConfig();
+  if (!config) {
+    throw new Error("CLOUDINARY_NOT_CONFIGURED");
+  }
+  const shortUserId = userId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12) || "user";
+  return uploadImageToCloudinary({
+    buffer,
+    mimeType,
+    folder: config.folder,
+    publicIdPrefix: `worker-${shortUserId}`,
+    transformation: "c_fill,g_face,w_800,h_900,q_auto:good,f_webp",
+  });
 }
 
 /**
