@@ -14,16 +14,17 @@ import { createClient } from "@/lib/supabase/server";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function mapDbAppStatus(status: string): EventAppStatus {
+  // DB enum stores agency acceptance as 'selected' (or legacy 'confirmed')
+  if (status === "selected" || status === "confirmed" || status === "accepted") {
+    return "accepted";
+  }
   if (
     status === "shortlisted" ||
-    status === "selected" ||
-    status === "accepted" ||
     status === "waitlisted" ||
     status === "rejected"
   ) {
     return status;
   }
-  if (status === "confirmed") return "accepted";
   return "applied";
 }
 

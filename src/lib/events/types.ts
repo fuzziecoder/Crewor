@@ -72,6 +72,7 @@ export interface RawDbEvent {
   positions?: Array<{ id?: string; title?: string | null; headcount?: number | null; confirmed_count?: number | null; pay_amount_inr?: number | null }> | null;
   shifts?: Array<{ label?: string | null; start_at?: string | null; end_at?: string | null }> | null;
   benefits?: Array<{ label?: string | null }> | null;
+  accepted_count?: number;
 }
 
 function getWhenTag(startIso: string | null | undefined): "today" | "tomorrow" | "upcoming" {
@@ -120,7 +121,8 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
       : "paid";
 
   const headcount = positions.reduce((s, p) => s + (Number(p?.headcount) || 0), 0);
-  const confirmedCount = positions.reduce((s, p) => s + (Number(p?.confirmed_count) || 0), 0);
+  const posConfirmed = positions.reduce((s, p) => s + (Number(p?.confirmed_count) || 0), 0);
+  const confirmedCount = Math.max(posConfirmed, Number(row.accepted_count ?? 0));
 
   const dateSource = firstShift?.start_at || row.created_at;
   const dateLabel = new Date(dateSource).toLocaleDateString("en-IN", {

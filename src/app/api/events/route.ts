@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { mapDbEventToLiveEvent, type RawDbEvent } from "@/lib/events/types";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +33,31 @@ export async function GET() {
       return NextResponse.json({ events: [], error: error.message }, { status: 200 });
     }
 
+    // Aggregate ONLY anonymous accepted/selected counts per event (zero PII exposed)
+    const acceptedCounts = new Map<string, number>();
+    const eventIds = (data ?? []).map((r) => String(r.id));
+    if (eventIds.length > 0) {
+      try {
+        const admin = createAdminClient();
+        const { data: appRows } = await admin
+          .from("applications")
+          .select("event_id")
+          .in("event_id", eventIds)
+          .eq("status", "selected");
+        for (const a of appRows ?? []) {
+          const eid = String(a.event_id);
+          acceptedCounts.set(eid, (acceptedCounts.get(eid) ?? 0) + 1);
+        }
+      } catch {
+        // Fallback silently to positions.confirmed_count if admin client isn't configured
+      }
+    }
+
     const events = (data ?? []).map((row) =>
-      mapDbEventToLiveEvent(row as unknown as RawDbEvent)
+      mapDbEventToLiveEvent({
+        ...(row as unknown as RawDbEvent),
+        accepted_count: acceptedCounts.get(String(row.id)) ?? 0,
+      })
     );
 
     return NextResponse.json({ events }, { headers: { "Cache-Control": "no-store" } });

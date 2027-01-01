@@ -37,7 +37,7 @@ export default async function AgencyEventsPage() {
     let { data: rows } = await supabase
       .from("events")
       .select(
-        "id, title, city, status, created_at, positions(headcount, confirmed_count), applications(id)"
+        "id, title, city, status, created_at, positions(headcount, confirmed_count), applications(id, status)"
       )
       .in("org_id", ownedOrgIds)
       .order("created_at", { ascending: false });
@@ -62,17 +62,21 @@ export default async function AgencyEventsPage() {
 
     orgEvents = (rows ?? []).map((row) => {
       const positions = Array.isArray(row.positions) ? row.positions : [];
-      const applications = Array.isArray((row as { applications?: unknown[] }).applications)
-        ? ((row as { applications?: unknown[] }).applications ?? [])
+      const applications = Array.isArray((row as { applications?: Array<{ status?: string }> }).applications)
+        ? ((row as { applications?: Array<{ status?: string }> }).applications ?? [])
         : [];
       const headcount = positions.reduce(
         (sum: number, p: { headcount?: number | null }) => sum + (Number(p?.headcount) || 0),
         0
       );
-      const confirmedCount = positions.reduce(
+      const posConfirmed = positions.reduce(
         (sum: number, p: { confirmed_count?: number | null }) => sum + (Number(p?.confirmed_count) || 0),
         0
       );
+      const acceptedFromApps = applications.filter(
+        (a) => a?.status === "selected" || a?.status === "confirmed" || a?.status === "accepted"
+      ).length;
+      const confirmedCount = Math.max(posConfirmed, acceptedFromApps);
       return {
         id: String(row.id),
         title: String(row.title),
