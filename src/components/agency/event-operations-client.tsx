@@ -40,6 +40,7 @@ export interface EventApplicantItem {
   phoneConsented: boolean;
   agreedPayInr: number | null;
   contact?: CardContactInfo;
+  answers?: Array<{ fieldKey: string; label: string; value: string }>;
 }
 
 export interface EventTaskItem {
@@ -465,11 +466,10 @@ export function EventOperationsClient({
               role="tab"
               aria-selected={active}
               onClick={() => setTab(t.id)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition ${
-                active
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition ${active
                   ? "border-[var(--surface-obsidian)] bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
                   : "border-[var(--border-hairline)] bg-[var(--surface-paper)] text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]/40"
-              }`}
+                }`}
             >
               {t.label}
               {typeof t.count === "number" ? ` (${t.count})` : ""}
@@ -518,21 +518,21 @@ export function EventOperationsClient({
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setViewMode((m) => (m === "cards" ? "list" : "cards"))}
-                >
-                  {viewMode === "cards" ? "List view" : "Swipe card view"}
-                </Button>
-                <button
-                  type="button"
-                  onClick={handleExportExcel}
-                  disabled={exporting}
-                  className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)] disabled:opacity-60"
-                >
-                  {exporting ? "Exporting..." : "Export to Excel"}
-                </button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setViewMode((m) => (m === "cards" ? "list" : "cards"))}
+              >
+                {viewMode === "cards" ? "List view" : "Swipe card view"}
+              </Button>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                disabled={exporting}
+                className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)] disabled:opacity-60"
+              >
+                {exporting ? "Exporting..." : "Export to Excel"}
+              </button>
             </div>
 
             {selectedIds.length > 0 ? (
@@ -687,6 +687,27 @@ export function EventOperationsClient({
                       </div>
                     }
                   />
+
+                  {app.answers && app.answers.length > 0 ? (
+                    <Card variant="paper" className="space-y-2 p-4 text-xs">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-ash)]">
+                        Submitted application answers
+                      </p>
+                      <div className="space-y-1.5">
+                        {app.answers.map((ans) => (
+                          <div
+                            key={ans.fieldKey}
+                            className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-1.5 last:border-b-0 last:pb-0"
+                          >
+                            <span className="text-[var(--text-ash)]">{ans.label}</span>
+                            <span className="text-right font-medium text-[var(--text-ink)]">
+                              {ans.value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  ) : null}
                 </div>
               );
             })()
@@ -712,6 +733,19 @@ export function EventOperationsClient({
                           <p className="text-xs text-[var(--text-ash)]">
                             {app.roleTitle} · {app.city} · {app.languages} · {app.experience}
                           </p>
+                          {app.answers && app.answers.length > 0 ? (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {app.answers.map((ans) => (
+                                <span
+                                  key={ans.fieldKey}
+                                  className="rounded-full bg-[var(--surface-bone)] px-2.5 py-0.5 text-[11px] text-[var(--text-ink)]"
+                                >
+                                  <span className="text-[var(--text-ash)]">{ans.label}:</span>{" "}
+                                  <span className="font-medium">{ans.value}</span>
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
                         </div>
                       </label>
                       <Badge tone={STATUS_BADGE_TONE[app.status]}>{app.status}</Badge>
@@ -832,11 +866,10 @@ export function EventOperationsClient({
                             type="button"
                             onClick={() => toggleTaskAssignee(member.workerId)}
                             aria-pressed={picked}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                              picked
+                            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${picked
                                 ? "border-[var(--surface-obsidian)] bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
                                 : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]/40"
-                            }`}
+                              }`}
                           >
                             {picked ? `${member.name} ✓` : member.name}
                           </button>

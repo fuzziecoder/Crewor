@@ -228,20 +228,50 @@ export default async function AgencyEventOperationsPage({
       )
   );
 
-  // Fetch attendance stats & selection-gated contact details on the server only.
+  // Fetch attendance stats, dynamic application answers & selection-gated contact details on the server only.
   const attendanceCounts = new Map<string, number>();
   const revealedContacts = new Map<string, { phone: string | null; email: string | null }>();
+  const answersByApp = new Map<string, Array<{ fieldKey: string; label: string; value: string }>>();
 
-  if (workerIds.length > 0 && canRevealConsented) {
+  if (appRows.length > 0 && canRevealConsented) {
     try {
       const admin = createAdminClient();
-      const [{ data: attRows }, { data: contactRows }] = await Promise.all([
+      const appIds = appRows.map((row) => String(row.id));
+      const [{ data: attRows }, { data: contactRows }, { data: ansRows }] = await Promise.all([
         admin.from("attendance").select("worker_id").in("worker_id", workerIds),
         admin
           .from("profile_contacts")
           .select("user_id, phone")
           .in("user_id", workerIds),
+        admin
+          .from("application_answers")
+          .select("application_id, field_key, field_label, answer_value")
+          .in("application_id", appIds),
       ]);
+
+      for (const ans of ansRows ?? []) {
+        const aid = String(ans.application_id);
+        const list = answersByApp.get(aid) ?? [];
+        const raw = ans.answer_value;
+        const formatted =
+          raw === true
+            ? "Yes"
+            : raw === false
+            ? "No"
+            : Array.isArray(raw)
+            ? raw.length > 0
+              ? raw.join(", ")
+              : "—"
+            : raw !== null && raw !== undefined && raw !== ""
+            ? String(raw)
+            : "—";
+        list.push({
+          fieldKey: String(ans.field_key),
+          label: String(ans.field_label),
+          value: formatted,
+        });
+        answersByApp.set(aid, list);
+      }
 
       for (const att of attRows ?? []) {
         const wid = String(att.worker_id);
@@ -302,6 +332,7 @@ export default async function AgencyEventOperationsPage({
         phone: serverContact?.phone ?? null,
         email: serverContact?.email ?? null,
       }),
+      answers: answersByApp.get(String(row.id)) ?? [],
     };
   });
 
