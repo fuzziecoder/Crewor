@@ -186,7 +186,7 @@ export default function MapPage() {
               {/* Crewor obsidian & volt accent banner */}
               <div className="flex items-center justify-center gap-2 bg-[var(--surface-obsidian)] py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-volt)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-volt)]" />
-                <span>Hiring Actively</span>
+                <span>Active Opportunities</span>
               </div>
 
               <div className="space-y-4 p-5">
