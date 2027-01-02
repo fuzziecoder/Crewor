@@ -192,7 +192,7 @@ export function EventDetailClient({
               ? "Confirmed ✓ · Open QR Pass in Shifts →"
               : currentStatus === "selected"
               ? "Selected ✓ · Open QR Pass in Shifts →"
-              : "Shortlisted ★ · Open QR Pass in Shifts →"}
+              : "Shortlisted · Open QR Pass in Shifts →"}
           </Link>
         ) : (
           <Button

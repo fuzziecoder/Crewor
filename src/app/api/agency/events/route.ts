@@ -380,6 +380,10 @@ export async function POST(request: Request) {
       );
       if (ffErr) {
         console.error("[agency/events] form fields insert failed:", ffErr.code, ffErr.message);
+        return NextResponse.json(
+          { error: `Event created, but could not save application requirements: ${ffErr.message}` },
+          { status: 400 }
+        );
       }
     }
 

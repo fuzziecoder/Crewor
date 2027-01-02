@@ -368,9 +368,19 @@ export async function PATCH(
 
   // Replace configured form fields if provided (previously submitted answers remain intact)
   if (parsed.data.formFields !== undefined) {
-    await auth.supabase.from("event_form_fields").delete().eq("event_id", id);
+    const { error: delFfErr } = await auth.supabase
+      .from("event_form_fields")
+      .delete()
+      .eq("event_id", id);
+    if (delFfErr) {
+      console.error("[agency/events/[id]] delete form_fields error:", delFfErr.code, delFfErr.message);
+      return NextResponse.json(
+        { error: `Could not update application requirements: ${delFfErr.message}` },
+        { status: 400 }
+      );
+    }
     if (parsed.data.formFields.length > 0) {
-      await auth.supabase.from("event_form_fields").insert(
+      const { error: insFfErr } = await auth.supabase.from("event_form_fields").insert(
         parsed.data.formFields.map((f, idx) => ({
           event_id: id,
           field_key: f.fieldKey,
@@ -386,6 +396,13 @@ export async function PATCH(
           validation_config: f.maxFiles ? { maxFiles: f.maxFiles } : {},
         }))
       );
+      if (insFfErr) {
+        console.error("[agency/events/[id]] insert form_fields error:", insFfErr.code, insFfErr.message);
+        return NextResponse.json(
+          { error: `Could not save application requirements: ${insFfErr.message}` },
+          { status: 400 }
+        );
+      }
     }
   }
 

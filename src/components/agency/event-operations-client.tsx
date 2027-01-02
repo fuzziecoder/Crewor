@@ -632,9 +632,9 @@ export function EventOperationsClient({
                             onClick={() => {
                               void updateStatus([app.id], "shortlisted");
                             }}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--accent-volt)] bg-[var(--accent-volt)] text-[var(--text-ink)] transition hover:brightness-95"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--accent-volt)] bg-[var(--accent-volt)] text-xs font-semibold text-[var(--text-ink)] transition hover:brightness-95"
                           >
-                            ★
+                            SL
                           </button>
                         </div>
 

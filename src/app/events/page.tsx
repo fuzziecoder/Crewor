@@ -537,7 +537,7 @@ export default function HomePage() {
                         className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3.5 py-1.5 text-xs font-semibold text-[#111315] transition hover:brightness-95"
                       >
                         <span>
-                          {evt.userStatus === "shortlisted" ? "Shortlisted ★" : "Selected ✓"}
+                          {evt.userStatus === "shortlisted" ? "Shortlisted" : "Selected ✓"}
                         </span>
                       </Link>
                     ) : evt.userStatus === "applied" ? (
