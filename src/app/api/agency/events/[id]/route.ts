@@ -1,10 +1,46 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { BANNED_DOC_PATTERN } from "@/lib/forms/templates";
 import { createClient } from "@/lib/supabase/server";
 import { containsAadhaarLikeNumber } from "@/lib/validation/auth";
 import { eventCategorySchema, payTypeSchema } from "@/lib/validation/events";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const formFieldPayloadSchema = z.object({
+  fieldKey: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .refine((v) => !BANNED_DOC_PATTERN.test(v), "Aadhaar/PAN fields are not allowed"),
+  label: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .refine((v) => !BANNED_DOC_PATTERN.test(v), "Aadhaar/PAN fields are not allowed"),
+  fieldType: z.enum([
+    "text",
+    "textarea",
+    "number",
+    "select",
+    "multiselect",
+    "boolean",
+    "date",
+    "file",
+    "photo",
+    "phone",
+  ]),
+  required: z.boolean().default(false),
+  description: z.string().trim().max(300).optional(),
+  placeholder: z.string().trim().max(160).optional(),
+  reason: z.string().trim().max(240).optional(),
+  options: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  maxFiles: z.number().int().min(1).max(5).optional(),
+  displayOrder: z.number().int().min(0).max(200).optional(),
+  isCustom: z.boolean().optional(),
+});
 
 const updateEventSchema = z.object({
   title: z
@@ -26,6 +62,10 @@ const updateEventSchema = z.object({
   payType: payTypeSchema.optional(),
   payAmountInr: z.number().int().min(0).max(500000).nullable().optional(),
   headcount: z.number().int().min(1).max(2000).optional(),
+  maleHeadcount: z.number().int().min(0).max(2000).nullable().optional(),
+  femaleHeadcount: z.number().int().min(0).max(2000).nullable().optional(),
+  genderRequirement: z.string().trim().max(40).nullable().optional(),
+  genderRequirementReason: z.string().trim().max(240).nullable().optional(),
   roleTitle: z
     .string()
     .trim()
@@ -37,6 +77,18 @@ const updateEventSchema = z.object({
   isPaused: z.boolean().optional(),
   applyOpenAt: z.string().nullable().optional(),
   applyCloseAt: z.string().nullable().optional(),
+  benefits: z.array(z.string().trim().min(1).max(60)).max(12).optional(),
+  shifts: z
+    .array(
+      z.object({
+        date: z.string().trim().min(1),
+        startTime: z.string().trim().min(1),
+        endTime: z.string().trim().min(1),
+      })
+    )
+    .max(30)
+    .optional(),
+  formFields: z.array(formFieldPayloadSchema).max(40).optional(),
 });
 
 async function verifyOwnership(eventId: string) {
@@ -56,7 +108,7 @@ async function verifyOwnership(eventId: string) {
   const { data: evt, error: evtErr } = await supabase
     .from("events")
     .select(
-      "id, org_id, title, category, city, description, dress_code, pay_type, status, is_volunteer, apply_open_at, apply_close_at, organisations(status), venues(id, name, map_url), positions(id, title, headcount, pay_amount_inr)"
+      "id, org_id, title, category, city, description, dress_code, pay_type, status, is_volunteer, apply_open_at, apply_close_at, organisations(status), venues(id, name, map_url), positions(id, title, headcount, pay_amount_inr, gender_requirement, gender_requirement_reason), benefits(label), shifts(id, label, start_at, end_at)"
     )
     .eq("id", eventId)
     .maybeSingle();
@@ -110,7 +162,45 @@ export async function GET(
   const auth = await verifyOwnership(id);
   if ("error" in auth) return auth.error;
 
-  return NextResponse.json({ event: auth.evt });
+  // Best-effort load of optional form fields and gender split spot counts
+  const [{ data: fieldRows }, { data: posExtras }] = await Promise.all([
+    auth.supabase
+      .from("event_form_fields")
+      .select(
+        "field_key, label, field_type, required, description, placeholder, reason, options, display_order, is_custom, validation_config"
+      )
+      .eq("event_id", id)
+      .order("display_order", { ascending: true }),
+    auth.supabase
+      .from("positions")
+      .select("id, male_headcount, female_headcount")
+      .eq("event_id", id)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  return NextResponse.json({
+    event: {
+      ...auth.evt,
+      male_headcount:
+        posExtras && "male_headcount" in posExtras ? posExtras.male_headcount : null,
+      female_headcount:
+        posExtras && "female_headcount" in posExtras ? posExtras.female_headcount : null,
+      form_fields: (fieldRows ?? []).map((f, idx) => ({
+        fieldKey: String(f.field_key),
+        label: String(f.label),
+        fieldType: String(f.field_type),
+        required: Boolean(f.required),
+        description: f.description ? String(f.description) : undefined,
+        placeholder: f.placeholder ? String(f.placeholder) : undefined,
+        reason: f.reason ? String(f.reason) : undefined,
+        options: Array.isArray(f.options) ? f.options.map(String) : undefined,
+        displayOrder: Number(f.display_order ?? idx),
+        isCustom: Boolean(f.is_custom),
+        maxFiles: (f.validation_config as { maxFiles?: number } | null)?.maxFiles,
+      })),
+    },
+  });
 }
 
 export async function PATCH(
@@ -165,7 +255,6 @@ export async function PATCH(
       .update(updateFields)
       .eq("id", id);
 
-    // Gracefully retry without is_paused if extensions migration isn't applied yet
     if (updateErr && "is_paused" in updateFields && /is_paused/i.test(updateErr.message)) {
       const rest = { ...updateFields };
       delete rest.is_paused;
@@ -185,21 +274,97 @@ export async function PATCH(
     }
   }
 
-  // Update primary position if headcount, payAmountInr, or roleTitle provided
+  // Update primary position
   const positions = Array.isArray(auth.evt.positions) ? auth.evt.positions : [];
   const primaryPos = positions[0] as { id?: string } | undefined;
-  if (
-    primaryPos?.id &&
-    (parsed.data.headcount !== undefined ||
-      parsed.data.payAmountInr !== undefined ||
-      parsed.data.roleTitle !== undefined)
-  ) {
+  if (primaryPos?.id) {
     const posUpdate: Record<string, unknown> = {};
     if (parsed.data.headcount !== undefined) posUpdate.headcount = parsed.data.headcount;
     if (parsed.data.payAmountInr !== undefined) posUpdate.pay_amount_inr = parsed.data.payAmountInr;
     if (parsed.data.roleTitle !== undefined) posUpdate.title = parsed.data.roleTitle;
+    if (parsed.data.genderRequirement !== undefined) {
+      posUpdate.gender_requirement = parsed.data.genderRequirement || null;
+      posUpdate.gender_requirement_reason = parsed.data.genderRequirement
+        ? parsed.data.genderRequirementReason || null
+        : null;
+    }
 
-    await auth.supabase.from("positions").update(posUpdate).eq("id", primaryPos.id);
+    if (Object.keys(posUpdate).length > 0) {
+      await auth.supabase.from("positions").update(posUpdate).eq("id", primaryPos.id);
+    }
+
+    if (
+      parsed.data.maleHeadcount !== undefined ||
+      parsed.data.femaleHeadcount !== undefined
+    ) {
+      await auth.supabase
+        .from("positions")
+        .update({
+          male_headcount: parsed.data.maleHeadcount ?? null,
+          female_headcount: parsed.data.femaleHeadcount ?? null,
+        })
+        .eq("id", primaryPos.id);
+    }
+  }
+
+  // Replace benefits if provided
+  if (parsed.data.benefits !== undefined) {
+    await auth.supabase.from("benefits").delete().eq("event_id", id);
+    if (parsed.data.benefits.length > 0) {
+      await auth.supabase.from("benefits").insert(
+        parsed.data.benefits.map((label) => ({ event_id: id, label }))
+      );
+    }
+  }
+
+  // Replace shifts if provided
+  if (parsed.data.shifts !== undefined && primaryPos?.id) {
+    const validShifts = parsed.data.shifts
+      .map((s, idx) => {
+        const startAt = new Date(`${s.date}T${s.startTime}:00+05:30`);
+        const endAt = new Date(`${s.date}T${s.endTime}:00+05:30`);
+        if (Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) return null;
+        if (endAt <= startAt) endAt.setDate(endAt.getDate() + 1);
+        return {
+          event_id: id,
+          position_id: primaryPos.id,
+          label:
+            parsed.data.shifts!.length > 1
+              ? `Day ${idx + 1} · ${s.startTime} – ${s.endTime}`
+              : `${s.startTime} – ${s.endTime}`,
+          start_at: startAt.toISOString(),
+          end_at: endAt.toISOString(),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    await auth.supabase.from("shifts").delete().eq("event_id", id);
+    if (validShifts.length > 0) {
+      await auth.supabase.from("shifts").insert(validShifts);
+    }
+  }
+
+  // Replace configured form fields if provided (previously submitted answers remain intact)
+  if (parsed.data.formFields !== undefined) {
+    await auth.supabase.from("event_form_fields").delete().eq("event_id", id);
+    if (parsed.data.formFields.length > 0) {
+      await auth.supabase.from("event_form_fields").insert(
+        parsed.data.formFields.map((f, idx) => ({
+          event_id: id,
+          field_key: f.fieldKey,
+          label: f.label,
+          field_type: f.fieldType,
+          required: f.required,
+          description: f.description ?? null,
+          placeholder: f.placeholder ?? null,
+          reason: f.reason ?? null,
+          options: f.options ?? [],
+          display_order: f.displayOrder ?? idx,
+          is_custom: Boolean(f.isCustom),
+          validation_config: f.maxFiles ? { maxFiles: f.maxFiles } : {},
+        }))
+      );
+    }
   }
 
   return NextResponse.json({ ok: true });

@@ -44,6 +44,7 @@ export interface LiveEvent {
   coverImageUrl?: string | null;
   coverGradient: string;
   friendsGoing: string[];
+  userStatus?: string | null;
 }
 
 const CATEGORY_GRADIENTS: Record<EventCategory, string> = {
@@ -87,6 +88,7 @@ export interface RawDbEvent {
   accepted_count?: number;
   male_accepted?: number;
   female_accepted?: number;
+  user_status?: string | null;
 }
 
 function getWhenTag(startIso: string | null | undefined): "today" | "tomorrow" | "upcoming" {
@@ -206,5 +208,6 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
     coverImageUrl: row.cover_image_url || null,
     coverGradient: CATEGORY_GRADIENTS[category],
     friendsGoing: [],
+    userStatus: row.user_status ?? null,
   };
 }

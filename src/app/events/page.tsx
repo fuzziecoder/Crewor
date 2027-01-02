@@ -531,13 +531,42 @@ export default function HomePage() {
                 </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <Link
-                      href={`/events/${evt.id}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
-                    >
-                      <span aria-hidden="true">↳</span>
-                      <span>View &amp; Apply</span>
-                    </Link>
+                    {evt.userStatus && ["shortlisted", "selected", "confirmed"].includes(evt.userStatus) ? (
+                      <Link
+                        href="/schedule"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3.5 py-1.5 text-xs font-semibold text-[#111315] transition hover:brightness-95"
+                      >
+                        <span>
+                          {evt.userStatus === "shortlisted" ? "Shortlisted ★" : "Selected ✓"}
+                        </span>
+                      </Link>
+                    ) : evt.userStatus === "applied" ? (
+                      <Link
+                        href={`/events/${evt.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-bone)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)]"
+                      >
+                        <span>Applied ✓</span>
+                      </Link>
+                    ) : evt.userStatus === "waitlisted" ? (
+                      <Link
+                        href={`/events/${evt.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-bone)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ash)]"
+                      >
+                        <span>Waitlisted</span>
+                      </Link>
+                    ) : evt.userStatus === "rejected" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-medium text-red-700">
+                        Not selected
+                      </span>
+                    ) : (
+                      <Link
+                        href={`/events/${evt.id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                      >
+                        <span aria-hidden="true">↳</span>
+                        <span>View &amp; Apply</span>
+                      </Link>
+                    )}
                     <div className="flex items-center gap-2 text-[11px] font-medium text-[var(--text-ash)]">
                       {typeof evt.maleHeadcount === "number" || typeof evt.femaleHeadcount === "number" ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-bone)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-ink)]">

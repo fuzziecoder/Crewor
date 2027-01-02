@@ -51,6 +51,15 @@ const FALLBACK_FIELDS: ApplyFormField[] = [
   },
 ];
 
+// Fields already stored on the user's Crewor profile — auto-filled & NOT re-asked on apply
+const PROFILE_AUTOFILL_KEYS = new Set([
+  "full_name",
+  "age",
+  "current_location",
+  "phone_number",
+  "email_address",
+]);
+
 export function DynamicApplyForm({
   eventId,
   eventTitle,
@@ -64,7 +73,20 @@ export function DynamicApplyForm({
   onClose: () => void;
   onSubmitted: () => void;
 }) {
-  const activeFields = fields.length > 0 ? fields : FALLBACK_FIELDS;
+  const configured = fields.length > 0 ? fields : FALLBACK_FIELDS;
+  // Ask ONLY extra fields configured by the agency (skip basic profile details already saved on signup)
+  const extraFields = configured.filter((f) => !PROFILE_AUTOFILL_KEYS.has(f.fieldKey));
+  const activeFields =
+    extraFields.length > 0
+      ? extraFields
+      : [
+          {
+            fieldKey: "available_selected_shift",
+            label: "I confirm I am available for all event dates and timings.",
+            fieldType: "boolean" as const,
+            required: true,
+          },
+        ];
   const [step, setStep] = useState<"fill" | "review">("fill");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [error, setError] = useState<string | null>(null);
@@ -216,6 +238,9 @@ export function DynamicApplyForm({
 
           {step === "fill" ? (
             <form id="dynamic-apply-form" onSubmit={handleContinueToReview} className="space-y-3.5">
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[#E6F9D8]/60 px-3 py-2 text-[11px] text-[var(--text-ink)]">
+                Name, age, city, email, and phone are auto-attached from your profile. Only the extra requirements below are needed.
+              </div>
               {activeFields.map((f) => {
                 const rawVal = values[f.fieldKey];
                 const labelText = f.required ? `${f.label} *` : f.label;

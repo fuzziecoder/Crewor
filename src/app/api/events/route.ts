@@ -8,13 +8,18 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const supabase = await createClient();
-    let { data, error } = await supabase
-      .from("events")
-      .select(
-        "id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
-      )
-      .eq("status", "published")
-      .order("created_at", { ascending: false });
+    const [{ data: authData }, initialResult] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase
+        .from("events")
+        .select(
+          "id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
+        )
+        .eq("status", "published")
+        .order("created_at", { ascending: false }),
+    ]);
+
+    let { data, error } = initialResult;
 
     // Graceful fallback if optional columns haven't been migrated yet
     if (error && /(cover_image_url|male_headcount|female_headcount)/i.test(error.message)) {
@@ -33,13 +38,26 @@ export async function GET() {
       return NextResponse.json({ events: [], error: error.message }, { status: 200 });
     }
 
-    // Aggregate ONLY anonymous accepted counts + gender breakdown (zero PII exposed)
     const acceptedCounts = new Map<string, number>();
     const maleCounts = new Map<string, number>();
     const femaleCounts = new Map<string, number>();
+    const userStatusByEvent = new Map<string, string>();
 
     const eventIds = (data ?? []).map((r) => String(r.id));
     if (eventIds.length > 0) {
+      // Signed-in user's own application statuses per event
+      if (authData.user) {
+        const { data: myApps } = await supabase
+          .from("applications")
+          .select("event_id, status")
+          .eq("worker_id", authData.user.id)
+          .in("event_id", eventIds);
+        for (const a of myApps ?? []) {
+          userStatusByEvent.set(String(a.event_id), String(a.status));
+        }
+      }
+
+      // Anonymous accepted counts + gender breakdown (zero PII exposed)
       try {
         const admin = createAdminClient();
         const { data: appRows } = await admin
@@ -77,7 +95,7 @@ export async function GET() {
           }
         }
       } catch {
-        // Fallback silently if admin client or application_answers table isn't available yet
+        // Fallback silently if admin client or application_answers isn't available yet
       }
     }
 
@@ -88,6 +106,7 @@ export async function GET() {
         accepted_count: acceptedCounts.get(id) ?? 0,
         male_accepted: maleCounts.get(id) ?? 0,
         female_accepted: femaleCounts.get(id) ?? 0,
+        user_status: userStatusByEvent.get(id) ?? null,
       });
     });
 

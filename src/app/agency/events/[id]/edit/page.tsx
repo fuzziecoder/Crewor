@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ApplicationFormBuilder } from "@/components/agency/form-builder";
 import { AppShell } from "@/components/layout/app-shell";
 import { CitySelect } from "@/components/ui/city-select";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
-import { DRESS_CODE_PRESETS } from "@/lib/forms/templates";
+import { DRESS_CODE_PRESETS, type FormFieldConfig } from "@/lib/forms/templates";
 
 const CATEGORIES = [
   { value: "weddings", label: "Weddings" },
@@ -26,6 +27,22 @@ const PAY_TYPES = [
   { value: "benefit_only", label: "Benefit only" },
 ] as const;
 
+const BENEFIT_OPTIONS = [
+  "Meals provided",
+  "Return cab",
+  "Travel allowance",
+  "Event T-shirt",
+  "Certificate",
+  "Refreshments",
+  "VIP pass access",
+] as const;
+
+interface ShiftDraft {
+  date: string;
+  startTime: string;
+  endTime: string;
+}
+
 interface LoadedEvent {
   id: string;
   title: string;
@@ -38,7 +55,19 @@ interface LoadedEvent {
   is_paused?: boolean;
   apply_open_at: string | null;
   apply_close_at: string | null;
-  positions?: Array<{ id: string; title: string; headcount: number; pay_amount_inr: number | null }>;
+  male_headcount?: number | null;
+  female_headcount?: number | null;
+  positions?: Array<{
+    id: string;
+    title: string;
+    headcount: number;
+    pay_amount_inr: number | null;
+    gender_requirement?: string | null;
+    gender_requirement_reason?: string | null;
+  }>;
+  benefits?: Array<{ label: string }>;
+  shifts?: Array<{ label: string; start_at: string; end_at: string }>;
+  form_fields?: FormFieldConfig[];
 }
 
 function toDatetimeLocal(iso: string | null): string {
@@ -46,6 +75,16 @@ function toDatetimeLocal(iso: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toISOString().slice(0, 16);
+}
+
+function isoToIstDateAndTime(iso: string): { date: string; time: string } {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: "", time: "08:00" };
+  const ist = new Date(d.getTime() + 5.5 * 3600000);
+  return {
+    date: ist.toISOString().slice(0, 10),
+    time: ist.toISOString().slice(11, 16),
+  };
 }
 
 export default function EditAgencyEventPage() {
@@ -66,6 +105,10 @@ export default function EditAgencyEventPage() {
   const [description, setDescription] = useState("");
   const [roleTitle, setRoleTitle] = useState("");
   const [headcount, setHeadcount] = useState("10");
+  const [maleHeadcount, setMaleHeadcount] = useState("");
+  const [femaleHeadcount, setFemaleHeadcount] = useState("");
+  const [genderRequirement, setGenderRequirement] = useState("");
+  const [genderRequirementReason, setGenderRequirementReason] = useState("");
   const [payType, setPayType] = useState("paid");
   const [payAmountInr, setPayAmountInr] = useState("");
   const [dressCode, setDressCode] = useState("");
@@ -74,6 +117,11 @@ export default function EditAgencyEventPage() {
   const [isPaused, setIsPaused] = useState(false);
   const [applyOpenAt, setApplyOpenAt] = useState("");
   const [applyCloseAt, setApplyCloseAt] = useState("");
+  const [benefits, setBenefits] = useState<string[]>([]);
+  const [shifts, setShifts] = useState<ShiftDraft[]>([
+    { date: "", startTime: "08:00", endTime: "22:00" },
+  ]);
+  const [formFields, setFormFields] = useState<FormFieldConfig[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +140,18 @@ export default function EditAgencyEventPage() {
         setDescription(e.description ?? "");
         setRoleTitle(pos?.title ?? "");
         setHeadcount(String(pos?.headcount ?? 10));
+        setMaleHeadcount(
+          e.male_headcount !== null && e.male_headcount !== undefined
+            ? String(e.male_headcount)
+            : ""
+        );
+        setFemaleHeadcount(
+          e.female_headcount !== null && e.female_headcount !== undefined
+            ? String(e.female_headcount)
+            : ""
+        );
+        setGenderRequirement(pos?.gender_requirement ?? "");
+        setGenderRequirementReason(pos?.gender_requirement_reason ?? "");
         setPayType(e.pay_type);
         setPayAmountInr(pos?.pay_amount_inr ? String(pos.pay_amount_inr) : "");
         const dc = e.dress_code ?? "";
@@ -107,6 +167,25 @@ export default function EditAgencyEventPage() {
         setIsPaused(Boolean(e.is_paused));
         setApplyOpenAt(toDatetimeLocal(e.apply_open_at));
         setApplyCloseAt(toDatetimeLocal(e.apply_close_at));
+        setBenefits((e.benefits ?? []).map((b) => b.label));
+        if (e.shifts && e.shifts.length > 0) {
+          setShifts(
+            e.shifts.map((s) => {
+              const start = isoToIstDateAndTime(s.start_at);
+              const end = isoToIstDateAndTime(s.end_at);
+              return { date: start.date, startTime: start.time, endTime: end.time };
+            })
+          );
+        }
+        if (e.form_fields) {
+          setFormFields(
+            e.form_fields.map((f, idx) => ({
+              ...f,
+              group: f.isCustom ? "Custom Questions" : "Personal Information",
+              displayOrder: f.displayOrder ?? idx,
+            }))
+          );
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -120,6 +199,36 @@ export default function EditAgencyEventPage() {
       cancelled = true;
     };
   }, [eventId]);
+
+  function toggleBenefit(label: string) {
+    setBenefits((prev) =>
+      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]
+    );
+  }
+
+  function addNextDayShift() {
+    const last = shifts[shifts.length - 1] ?? { date: "", startTime: "08:00", endTime: "22:00" };
+    let nextDate = "";
+    if (last.date) {
+      const d = new Date(`${last.date}T00:00:00`);
+      if (!Number.isNaN(d.getTime())) {
+        d.setDate(d.getDate() + 1);
+        nextDate = d.toISOString().slice(0, 10);
+      }
+    }
+    setShifts((prev) => [
+      ...prev,
+      { date: nextDate, startTime: last.startTime || "08:00", endTime: last.endTime || "22:00" },
+    ]);
+  }
+
+  function updateShift(idx: number, key: keyof ShiftDraft, value: string) {
+    setShifts((prev) => prev.map((row, i) => (i === idx ? { ...row, [key]: value } : row)));
+  }
+
+  function removeShift(idx: number) {
+    setShifts((prev) => prev.filter((_, i) => i !== idx));
+  }
 
   async function saveChanges(overrides?: Partial<{ status: "draft" | "published" | "closed"; isPaused: boolean }>) {
     setError(null);
@@ -136,6 +245,10 @@ export default function EditAgencyEventPage() {
           description,
           roleTitle: roleTitle || undefined,
           headcount: Number(headcount),
+          maleHeadcount: maleHeadcount ? Number(maleHeadcount) : null,
+          femaleHeadcount: femaleHeadcount ? Number(femaleHeadcount) : null,
+          genderRequirement: genderRequirement || null,
+          genderRequirementReason: genderRequirement ? genderRequirementReason || null : null,
           payType,
           payAmountInr: payType === "paid" || payType === "stipend" ? Number(payAmountInr || 0) : null,
           dressCode: dressCode || null,
@@ -143,6 +256,9 @@ export default function EditAgencyEventPage() {
           isPaused: overrides?.isPaused ?? isPaused,
           applyOpenAt: applyOpenAt || null,
           applyCloseAt: applyCloseAt || null,
+          benefits,
+          shifts: shifts.filter((s) => s.date && s.startTime && s.endTime),
+          formFields,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
@@ -185,7 +301,7 @@ export default function EditAgencyEventPage() {
     <AppShell
       role="agency"
       title="Edit Event"
-      subtitle="Update details, pause applications, close, or delete this event."
+      subtitle="Update details, multi-day shifts, benefits, application requirements, or delete this event."
       rightSlot={
         <Link
           href={`/agency/events/${eventId}`}
@@ -247,7 +363,9 @@ export default function EditAgencyEventPage() {
             </div>
           </Card>
 
+          {/* 1. Basic details */}
           <Card variant="paper" className="space-y-3.5 p-5">
+            <h2 className="font-display text-base font-medium text-[var(--text-ink)]">Basic details</h2>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <Field label="Event title">
                 <input value={title} onChange={(e) => setTitle(e.target.value)} className={inputClassName} />
@@ -262,12 +380,6 @@ export default function EditAgencyEventPage() {
               <Field label="City">
                 <CitySelect value={city} onChange={setCity} placeholder="Select city" ariaLabel="Event city" />
               </Field>
-              <Field label="Role title">
-                <input value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} className={inputClassName} />
-              </Field>
-              <Field label="Headcount (spots)">
-                <input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} className={inputClassName} />
-              </Field>
               <Field label="Pay type">
                 <select value={payType} onChange={(e) => setPayType(e.target.value)} className={inputClassName}>
                   {PAY_TYPES.map((p) => (
@@ -275,12 +387,36 @@ export default function EditAgencyEventPage() {
                   ))}
                 </select>
               </Field>
+              <div className="sm:col-span-2">
+                <Field label="About this event">
+                  <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClassName} />
+                </Field>
+              </div>
+            </div>
+          </Card>
+
+          {/* 2. Role, pay & multi-day shift */}
+          <Card variant="paper" className="space-y-3.5 p-5">
+            <h2 className="font-display text-base font-medium text-[var(--text-ink)]">Role, pay &amp; shift</h2>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              <Field label="Role title">
+                <input value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)} className={inputClassName} />
+              </Field>
+              <Field label="Headcount (spots)">
+                <input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} className={inputClassName} />
+              </Field>
+              <Field label="Male spots (optional)" hint="Requires stated reason below">
+                <input type="number" min={0} value={maleHeadcount} onChange={(e) => setMaleHeadcount(e.target.value)} placeholder="e.g. 5" className={inputClassName} />
+              </Field>
+              <Field label="Female spots (optional)" hint="Requires stated reason below">
+                <input type="number" min={0} value={femaleHeadcount} onChange={(e) => setFemaleHeadcount(e.target.value)} placeholder="e.g. 5" className={inputClassName} />
+              </Field>
               {payType === "paid" || payType === "stipend" ? (
                 <Field label="Pay amount (INR)">
                   <input type="number" min={1} value={payAmountInr} onChange={(e) => setPayAmountInr(e.target.value)} className={inputClassName} />
                 </Field>
               ) : null}
-              <Field label="Dress code">
+              <Field label="Dress code (optional)">
                 <div className="space-y-2">
                   <select
                     value={dressCodeMode}
@@ -302,22 +438,104 @@ export default function EditAgencyEventPage() {
                   ) : null}
                 </div>
               </Field>
-              <Field label="Applications open">
-                <input type="datetime-local" value={applyOpenAt} onChange={(e) => setApplyOpenAt(e.target.value)} className={inputClassName} />
-              </Field>
-              <Field label="Applications close">
-                <input type="datetime-local" value={applyCloseAt} onChange={(e) => setApplyCloseAt(e.target.value)} className={inputClassName} />
-              </Field>
             </div>
-            <Field label="Description">
-              <textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClassName} />
-            </Field>
-            <div className="flex justify-end">
-              <Button disabled={saving} onClick={() => saveChanges()}>
-                {saving ? "Saving..." : "Save changes"}
-              </Button>
+
+            <div className="space-y-2.5 pt-2">
+              {shifts.map((s, idx) => (
+                <div
+                  key={idx}
+                  className="grid grid-cols-1 gap-3 rounded-[12px] bg-[var(--surface-bone)] p-3 sm:grid-cols-3"
+                >
+                  <Field label={`Day ${idx + 1} date`}>
+                    <input type="date" value={s.date} onChange={(e) => updateShift(idx, "date", e.target.value)} className={inputClassName} />
+                  </Field>
+                  <Field label="Start time">
+                    <input type="time" value={s.startTime} onChange={(e) => updateShift(idx, "startTime", e.target.value)} className={inputClassName} />
+                  </Field>
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <Field label="End time">
+                        <input type="time" value={s.endTime} onChange={(e) => updateShift(idx, "endTime", e.target.value)} className={inputClassName} />
+                      </Field>
+                    </div>
+                    {shifts.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => removeShift(idx)}
+                        aria-label={`Remove day ${idx + 1}`}
+                        className="mb-1 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] px-2.5 py-2 text-xs text-red-700"
+                      >
+                        ✕
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={addNextDayShift}
+                className="inline-flex items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]"
+              >
+                + Add another day (2-day, 3-day+)
+              </button>
             </div>
           </Card>
+
+          {/* 3. Benefits & application window */}
+          <Card variant="paper" className="space-y-4 p-5">
+            <h2 className="font-display text-base font-medium text-[var(--text-ink)]">
+              Benefits &amp; application window
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {BENEFIT_OPTIONS.map((label) => {
+                const active = benefits.includes(label);
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => toggleBenefit(label)}
+                    aria-pressed={active}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "border-[var(--surface-obsidian)] bg-[var(--surface-obsidian)] text-[var(--text-on-dark)]"
+                        : "border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-[var(--text-ink)]"
+                    }`}
+                  >
+                    {active ? `${label} ✓` : label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <Field label="Applications open (optional)">
+                <input type="datetime-local" value={applyOpenAt} onChange={(e) => setApplyOpenAt(e.target.value)} className={inputClassName} />
+              </Field>
+              <Field label="Applications close (optional)">
+                <input type="datetime-local" value={applyCloseAt} onChange={(e) => setApplyCloseAt(e.target.value)} className={inputClassName} />
+              </Field>
+              <Field label="Gender requirement (optional)" hint="Only if the role genuinely requires it">
+                <select value={genderRequirement} onChange={(e) => setGenderRequirement(e.target.value)} className={inputClassName}>
+                  <option value="">No preference (open to all)</option>
+                  <option value="female">Female only</option>
+                  <option value="male">Male only</option>
+                </select>
+              </Field>
+              {genderRequirement ? (
+                <Field label="Stated reason (required)">
+                  <input value={genderRequirementReason} onChange={(e) => setGenderRequirementReason(e.target.value)} placeholder="e.g. Women-only changing room attendant" className={inputClassName} />
+                </Field>
+              ) : null}
+            </div>
+          </Card>
+
+          {/* 4. Volunteer Application Requirements */}
+          <ApplicationFormBuilder fields={formFields} onChange={setFormFields} />
+
+          <div className="flex justify-end">
+            <Button disabled={saving} onClick={() => saveChanges()} className="px-8">
+              {saving ? "Saving..." : "Save all changes"}
+            </Button>
+          </div>
 
           {/* Danger zone: Delete */}
           <Card variant="paper" className="space-y-2 border-red-200 p-5">
