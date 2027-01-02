@@ -6,7 +6,7 @@ import { AppShell, useResolvedAppRole } from "@/components/layout/app-shell";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { INDIAN_CITIES } from "@/components/ui/city-select";
 import { type DemoCategory, type ListingTab } from "@/lib/data/demo-data";
-import { useAcceptedEvents, useSavedEvents } from "@/lib/hooks/use-client-prefs";
+import { useAcceptedEvents, useFollowedAgencies, useSavedEvents } from "@/lib/hooks/use-client-prefs";
 import { useLiveEvents } from "@/lib/hooks/use-live-events";
 
 type SwitchTab = "all" | ListingTab;
@@ -82,6 +82,7 @@ export default function HomePage() {
   const [showBanner, setShowBanner] = useState(true);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { isSaved, toggleSave } = useSavedEvents();
+  const { isFollowing, toggleFollow } = useFollowedAgencies();
   const { getSpotsLeft } = useAcceptedEvents();
   const { events: liveEvents, loading: eventsLoading } = useLiveEvents();
   const userRole = useResolvedAppRole();
@@ -492,6 +493,29 @@ export default function HomePage() {
                 className="flex flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] p-4 transition hover:border-[var(--surface-obsidian)]/40"
               >
                 <div className="space-y-2.5">
+                  {/* Agency handle row (@agency + Follow pill) */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-obsidian)] text-[11px] font-semibold text-white">
+                        {evt.agency.slice(0, 1).toUpperCase()}
+                      </span>
+                      <span className="truncate text-xs font-medium text-[var(--text-ink)]">
+                        @{evt.agency.toLowerCase().replace(/[^a-z0-9]+/g, ".")}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleFollow(evt.agency)}
+                      className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                        isFollowing(evt.agency)
+                          ? "border border-[var(--border-hairline)] bg-[var(--surface-bone)] text-[var(--text-ink)]"
+                          : "bg-[var(--surface-obsidian)] text-white hover:opacity-90"
+                      }`}
+                    >
+                      {isFollowing(evt.agency) ? "Following" : "+ Follow"}
+                    </button>
+                  </div>
+
                   {hasCover ? (
                     <div className="relative h-36 w-full overflow-hidden rounded-[14px] bg-[var(--surface-bone)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

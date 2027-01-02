@@ -40,7 +40,7 @@ export interface EventApplicantItem {
   phoneConsented: boolean;
   agreedPayInr: number | null;
   contact?: CardContactInfo;
-  answers?: Array<{ fieldKey: string; label: string; value: string }>;
+  answers?: Array<{ fieldKey: string; label: string; value: string; images?: string[] }>;
 }
 
 export interface EventTaskItem {
@@ -693,16 +693,40 @@ export function EventOperationsClient({
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-ash)]">
                         Submitted application answers
                       </p>
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {app.answers.map((ans) => (
                           <div
                             key={ans.fieldKey}
-                            className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] pb-1.5 last:border-b-0 last:pb-0"
+                            className="space-y-1.5 border-b border-[var(--border-hairline)] pb-2 last:border-b-0 last:pb-0"
                           >
-                            <span className="text-[var(--text-ash)]">{ans.label}</span>
-                            <span className="text-right font-medium text-[var(--text-ink)]">
-                              {ans.value}
-                            </span>
+                            <div className="flex items-start justify-between gap-3">
+                              <span className="text-[var(--text-ash)]">{ans.label}</span>
+                              {!ans.images || ans.images.length === 0 ? (
+                                <span className="text-right font-medium text-[var(--text-ink)]">
+                                  {ans.value}
+                                </span>
+                              ) : null}
+                            </div>
+                            {ans.images && ans.images.length > 0 ? (
+                              <div className="grid grid-cols-3 gap-2 pt-0.5">
+                                {ans.images.map((imgUrl, idx) => (
+                                  <a
+                                    key={`${ans.fieldKey}-${idx}`}
+                                    href={imgUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="group relative aspect-square overflow-hidden rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
+                                  >
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={imgUrl}
+                                      alt={`${ans.label} ${idx + 1}`}
+                                      className="h-full w-full object-cover transition group-hover:scale-105"
+                                    />
+                                  </a>
+                                ))}
+                              </div>
+                            ) : null}
                           </div>
                         ))}
                       </div>

@@ -231,7 +231,10 @@ export default async function AgencyEventOperationsPage({
   // Fetch attendance stats, dynamic application answers & selection-gated contact details on the server only.
   const attendanceCounts = new Map<string, number>();
   const revealedContacts = new Map<string, { phone: string | null; email: string | null }>();
-  const answersByApp = new Map<string, Array<{ fieldKey: string; label: string; value: string }>>();
+  const answersByApp = new Map<
+    string,
+    Array<{ fieldKey: string; label: string; value: string; images?: string[] }>
+  >();
 
   if (appRows.length > 0 && canRevealConsented) {
     try {
@@ -253,8 +256,20 @@ export default async function AgencyEventOperationsPage({
         const aid = String(ans.application_id);
         const list = answersByApp.get(aid) ?? [];
         const raw = ans.answer_value;
+        const isImgUrl = (s: unknown): s is string =>
+          typeof s === "string" &&
+          (s.startsWith("https://") ||
+            s.startsWith("http://") ||
+            s.startsWith("data:image/"));
+        const images = Array.isArray(raw)
+          ? raw.filter(isImgUrl)
+          : isImgUrl(raw)
+          ? [raw]
+          : [];
         const formatted =
-          raw === true
+          images.length > 0
+            ? `${images.length} photo(s)`
+            : raw === true
             ? "Yes"
             : raw === false
             ? "No"
@@ -269,6 +284,7 @@ export default async function AgencyEventOperationsPage({
           fieldKey: String(ans.field_key),
           label: String(ans.field_label),
           value: formatted,
+          images: images.length > 0 ? images : undefined,
         });
         answersByApp.set(aid, list);
       }

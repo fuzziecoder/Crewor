@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, ErrorState, Field, inputClassName } from "@/components/ui/primitives";
+import { BANNED_DOC_PATTERN } from "@/lib/forms/templates";
 
 export interface ApplyFormField {
   id?: string;
@@ -92,6 +93,60 @@ export function DynamicApplyForm({
   const [error, setError] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+
+  async function handlePhotoFiles(fieldKey: string, fileList: FileList | null, maxFiles: number) {
+    if (!fileList || fileList.length === 0) return;
+    setError(null);
+    setUploadingKey(fieldKey);
+    try {
+      const picked = Array.from(fileList).slice(0, maxFiles);
+      const uploadedUrls: string[] = [];
+
+      for (const file of picked) {
+        if (BANNED_DOC_PATTERN.test(file.name)) {
+          setError("Aadhaar and PAN documents are strictly not allowed on Crewor.");
+          continue;
+        }
+        // Auto-convert to compact .webp in browser so real thumbnails render everywhere
+        const bitmap = await createImageBitmap(file);
+        const maxWidth = 900;
+        const scale = Math.min(1, maxWidth / bitmap.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Could not process photo.");
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        const webpBlob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/webp", 0.78)
+        );
+        if (!webpBlob) throw new Error("Could not convert photo to WebP.");
+
+        const fd = new FormData();
+        fd.append("file", new File([webpBlob], `photo-${Date.now()}.webp`, { type: "image/webp" }));
+        const res = await fetch("/api/applications/upload", { method: "POST", body: fd });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (res.status === 401) {
+          setNeedsSignIn(true);
+          throw new Error("Please sign in to upload photos.");
+        }
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || "Could not upload photo.");
+        }
+        uploadedUrls.push(data.url);
+      }
+
+      if (uploadedUrls.length > 0) {
+        setValue(fieldKey, uploadedUrls);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not upload photo.");
+    } finally {
+      setUploadingKey(null);
+    }
+  }
 
   function setValue(key: string, val: unknown) {
     setValues((prev) => ({ ...prev, [key]: val }));
@@ -331,9 +386,10 @@ export function DynamicApplyForm({
                         })}
                       </div>
                     ) : f.fieldType === "photo" || f.fieldType === "file" ? (
-                      <div className="space-y-1">
+                      <div className="space-y-2">
                         <input
                           type="file"
+                          disabled={uploadingKey === f.fieldKey}
                           multiple={f.fieldType === "photo" && (f.maxFiles ?? 1) > 1}
                           accept={
                             f.fieldType === "photo"
@@ -341,18 +397,41 @@ export function DynamicApplyForm({
                               : "application/pdf"
                           }
                           onChange={(e) => {
-                            const files = Array.from(e.target.files ?? []).slice(0, f.maxFiles ?? 1);
-                            setValue(
-                              f.fieldKey,
-                              files.map((file) => file.name)
-                            );
+                            if (f.fieldType === "photo") {
+                              void handlePhotoFiles(f.fieldKey, e.target.files, f.maxFiles ?? 1);
+                            } else {
+                              const files = Array.from(e.target.files ?? []).slice(0, f.maxFiles ?? 1);
+                              setValue(
+                                f.fieldKey,
+                                files.map((file) => file.name)
+                              );
+                            }
                           }}
                           className={`${inputClassName} py-2 text-xs`}
                         />
-                        {Array.isArray(rawVal) && rawVal.length > 0 ? (
+                        {uploadingKey === f.fieldKey ? (
                           <p className="text-[11px] text-[var(--text-ash)]">
-                            Selected: {rawVal.join(", ")} (no Aadhaar/PAN allowed)
+                            Converting to .webp &amp; uploading...
                           </p>
+                        ) : null}
+                        {Array.isArray(rawVal) && rawVal.length > 0 ? (
+                          f.fieldType === "photo" ? (
+                            <div className="flex flex-wrap gap-2">
+                              {(rawVal as string[]).map((src, i) => (
+                                <div
+                                  key={`${f.fieldKey}-${i}`}
+                                  className="h-16 w-16 overflow-hidden rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={src} alt={`Upload ${i + 1}`} className="h-full w-full object-cover" />
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="text-[11px] text-[var(--text-ash)]">
+                              Selected: {(rawVal as string[]).join(", ")} (no Aadhaar/PAN allowed)
+                            </p>
+                          )
                         ) : null}
                       </div>
                     ) : (
