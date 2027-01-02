@@ -115,13 +115,11 @@ export function InteractiveEventsMap({
             scrollWheelZoom: true,
           }).setView([12.9716, 77.5946], 11);
 
-          L.tileLayer(
-            "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-            {
-              maxZoom: 19,
-              attribution: "&copy; OpenStreetMap &copy; CARTO",
-            }
-          ).addTo(map);
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: "&copy; OpenStreetMap contributors",
+            className: "crewor-map-tiles",
+          }).addTo(map);
 
           layerRef.current = L.layerGroup().addTo(map);
           mapRef.current = map;
@@ -209,9 +207,13 @@ export function InteractiveEventsMap({
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="h-full min-h-[360px] w-full overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
-    />
+    <div className="relative h-full min-h-[360px] w-full overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]">
+      <style>{`
+        .crewor-map-tiles {
+          filter: grayscale(1) brightness(1.04) contrast(0.92);
+        }
+      `}</style>
+      <div ref={containerRef} className="h-full w-full" />
+    </div>
   );
 }
