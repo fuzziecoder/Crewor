@@ -23,6 +23,7 @@ export interface WorkerProfileCardProps {
   onToggleSave?: () => void;
   topMeta?: string;
   badgeText?: string;
+  compact?: boolean;
   footer?: React.ReactNode;
   className?: string;
 }
@@ -63,6 +64,7 @@ export function WorkerProfileCard({
   onToggleSave,
   topMeta,
   badgeText,
+  compact = false,
   footer,
   className = "",
 }: WorkerProfileCardProps) {
@@ -86,11 +88,19 @@ export function WorkerProfileCard({
 
   return (
     <article
-      className={`w-full rounded-[28px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] p-2.5 text-[var(--text-ink)] ${className}`}
+      className={`w-full border border-[var(--border-hairline)] bg-[var(--surface-paper)] text-[var(--text-ink)] ${
+        compact ? "rounded-[24px] p-2" : "rounded-[28px] p-2.5"
+      } ${className}`}
       style={{ boxShadow: "0 12px 32px -18px rgba(17, 19, 21, 0.14)" }}
     >
       {/* Portrait area with Crewor Aurora backdrop */}
-      <div className="bg-crewor-aurora relative aspect-[4/4.05] w-full overflow-hidden rounded-[22px]">
+      <div
+        className={`bg-crewor-aurora relative w-full overflow-hidden ${
+          compact
+            ? "aspect-[4/3] max-h-[210px] rounded-[18px]"
+            : "aspect-[4/4.05] rounded-[22px]"
+        }`}
+      >
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -104,13 +114,21 @@ export function WorkerProfileCard({
             src={avatarUrl!}
             alt={`${displayName} profile photo`}
             fill
-            sizes="(max-width: 640px) 100vw, 380px"
+            sizes={compact ? "330px" : "(max-width: 640px) 100vw, 380px"}
             onError={() => setImgError(true)}
-            className="object-cover object-top"
+            className={compact ? "object-contain p-1" : "object-cover object-top"}
           />
         ) : (
-          <div className="relative flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
-            <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-white/80 bg-[var(--surface-obsidian)] font-display text-3xl font-semibold text-[var(--accent-volt)]">
+          <div
+            className={`relative flex h-full w-full flex-col items-center justify-center gap-2 text-center ${
+              compact ? "p-4" : "p-6"
+            }`}
+          >
+            <div
+              className={`flex items-center justify-center rounded-full border-2 border-white/80 bg-[var(--surface-obsidian)] font-display font-semibold text-[var(--accent-volt)] ${
+                compact ? "h-16 w-16 text-xl" : "h-24 w-24 text-3xl"
+              }`}
+            >
               {initials}
             </div>
             <span className="rounded-full border border-white/70 bg-white/60 px-3 py-1 text-[11px] font-medium text-[var(--text-ink)] backdrop-blur-md">
@@ -161,12 +179,16 @@ export function WorkerProfileCard({
       </div>
 
       {/* Card body */}
-      <div className="space-y-3 px-2 pt-3.5 pb-1.5">
+      <div className={compact ? "space-y-2 px-1.5 pt-2.5 pb-1" : "space-y-3 px-2 pt-3.5 pb-1.5"}>
         {/* Name, verified check, city */}
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
-              <h3 className="truncate font-display text-xl font-semibold tracking-tight text-[var(--text-ink)]">
+              <h3
+                className={`truncate font-display font-semibold tracking-tight text-[var(--text-ink)] ${
+                  compact ? "text-lg" : "text-xl"
+                }`}
+              >
                 {displayName}
               </h3>
               {ageVerified ? (
@@ -237,29 +259,37 @@ export function WorkerProfileCard({
         ) : null}
 
         {/* 3-column stats bar */}
-        <div className="grid grid-cols-3 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] py-2.5 text-center">
+        <div
+          className={`grid grid-cols-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] text-center ${
+            compact ? "py-1.5" : "py-2.5"
+          }`}
+        >
           <div className="px-1">
-            <p className="font-display text-base font-semibold text-[var(--text-ink)]">
+            <p className={`font-display font-semibold text-[var(--text-ink)] ${compact ? "text-sm" : "text-base"}`}>
               {eventsCount}
             </p>
-            <p className="text-[11px] text-[var(--text-ash)]">Events</p>
+            <p className="text-[10px] text-[var(--text-ash)]">Events</p>
           </div>
           <div className="border-x border-[var(--border-hairline)] px-1">
-            <p className="font-display text-base font-semibold text-[var(--text-ink)]">
+            <p className={`font-display font-semibold text-[var(--text-ink)] ${compact ? "text-sm" : "text-base"}`}>
               {hoursCount}h
             </p>
-            <p className="text-[11px] text-[var(--text-ash)]">Hours</p>
+            <p className="text-[10px] text-[var(--text-ash)]">Hours</p>
           </div>
           <div className="px-1">
-            <p className="font-display text-base font-semibold text-[var(--text-ink)]">
+            <p className={`font-display font-semibold text-[var(--text-ink)] ${compact ? "text-sm" : "text-base"}`}>
               {reliabilityLabel}
             </p>
-            <p className="text-[11px] text-[var(--text-ash)]">Reliability</p>
+            <p className="text-[10px] text-[var(--text-ash)]">Reliability</p>
           </div>
         </div>
 
         {/* Blurred / Revealed contact box */}
-        <div className="space-y-2 rounded-[16px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] p-3">
+        <div
+          className={`rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-canvas)] ${
+            compact ? "space-y-1.5 p-2.5" : "space-y-2 p-3"
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-[var(--text-ink)]">Contact details</span>
             <span

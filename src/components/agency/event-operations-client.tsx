@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { WorkerProfileCard } from "@/components/profile/worker-profile-card";
 import { Badge, Button, Card, EmptyState, Field, inputClassName } from "@/components/ui/primitives";
@@ -128,11 +129,19 @@ export function EventOperationsClient({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | EventAppStatus>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<"cards" | "list">("cards");
-  const [cardIndex, setCardIndex] = useState(0);
+  const [activeApplicantId, setActiveApplicantId] = useState<string | null>(null);
   const [savedWorkerIds, setSavedWorkerIds] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeApplicantId) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setActiveApplicantId(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeApplicantId]);
 
   // Tasks state (assignable ONLY to accepted members of THIS event)
   const [tasks, setTasks] = useState<EventTaskItem[]>([]);
@@ -518,13 +527,6 @@ export function EventOperationsClient({
                   <option value="rejected">Rejected</option>
                 </select>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setViewMode((m) => (m === "cards" ? "list" : "cards"))}
-              >
-                {viewMode === "cards" ? "List view" : "Swipe card view"}
-              </Button>
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -562,225 +564,88 @@ export function EventOperationsClient({
               title="No applications for this event yet"
               description="When volunteers apply to this event, they will appear right here for review and assignment."
             />
-          ) : viewMode === "cards" ? (
-            (() => {
-              const safeIdx = Math.min(cardIndex, filteredApplicants.length - 1);
-              const app = filteredApplicants[safeIdx]!;
-              const cardContact: CardContactInfo =
-                app.contact ??
-                resolveCardContact({
-                  status: app.status,
-                });
-              const isSaved = savedWorkerIds.includes(app.workerId);
-              return (
-                <div className="mx-auto w-full max-w-[390px] space-y-3">
-                  <div className="flex items-center justify-between px-1 text-xs">
-                    <span className="font-medium text-[var(--text-ash)]">
-                      Applicant {safeIdx + 1} of {filteredApplicants.length} · {app.roleTitle}
-                    </span>
-                    <Badge tone={STATUS_BADGE_TONE[app.status]}>{app.status}</Badge>
-                  </div>
-
-                  <WorkerProfileCard
-                    name={app.name}
-                    city={app.city}
-                    bio={app.bio ?? `${app.roleTitle} applicant · ${app.experience}`}
-                    avatarUrl={app.avatarUrl ?? null}
-                    skills={app.skills && app.skills.length > 0 ? app.skills : [app.roleTitle]}
-                    languages={app.languagesList ?? (app.languages !== "—" ? app.languages.split(",").map((s) => s.trim()).filter(Boolean) : [])}
-                    ageVerified={Boolean(app.ageVerified)}
-                    eventsCount={app.eventsCount ?? 0}
-                    hoursCount={app.hoursCount ?? 0}
-                    reliabilityLabel={app.reliabilityLabel ?? ((app.eventsCount ?? 0) > 0 ? "Verified" : "New")}
-                    contact={cardContact}
-                    saved={isSaved}
-                    onToggleSave={() => toggleSavedWorker(app.workerId)}
-                    footer={
-                      <div className="space-y-2.5">
-                        {/* Primary Obsidian CTA + Mint Shortlist */}
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            aria-label={`Accept ${app.name}`}
-                            onClick={() => {
-                              void updateStatus([app.id], "accepted");
-                            }}
-                            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[var(--surface-obsidian)] px-4 py-3 text-sm font-medium text-white transition hover:opacity-92"
-                          >
-                            <svg
-                              width="15"
-                              height="15"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="var(--accent-volt)"
-                              strokeWidth="2.4"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                            <span>
-                              {app.status === "accepted" ? "Accepted ✓" : "Select & Accept"}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            aria-label={`Shortlist ${app.name}`}
-                            title="Shortlist"
-                            onClick={() => {
-                              void updateStatus([app.id], "shortlisted");
-                            }}
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--accent-volt)] bg-[var(--accent-volt)] text-xs font-semibold text-[var(--text-ink)] transition hover:brightness-95"
-                          >
-                            SL
-                          </button>
-                        </div>
-
-                        {/* Secondary Reject / Waitlist row */}
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            aria-label={`Waitlist ${app.name}`}
-                            onClick={() => {
-                              void updateStatus([app.id], "waitlisted");
-                              setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
-                            }}
-                            className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
-                          >
-                            ◷ Waitlist
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`Reject ${app.name}`}
-                            onClick={() => {
-                              void updateStatus([app.id], "rejected");
-                              setCardIndex((i) => Math.min(i + 1, filteredApplicants.length - 1));
-                            }}
-                            className="rounded-full border border-red-200 bg-red-50 py-2 text-xs font-medium text-red-700 transition hover:bg-red-100"
-                          >
-                            ✕ Reject
-                          </button>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-0.5 text-xs">
-                          <button
-                            type="button"
-                            disabled={safeIdx === 0}
-                            onClick={() => setCardIndex((i) => Math.max(0, i - 1))}
-                            className="font-medium text-[var(--text-ash)] disabled:opacity-40"
-                          >
-                            ← Previous
-                          </button>
-                          <button
-                            type="button"
-                            disabled={safeIdx >= filteredApplicants.length - 1}
-                            onClick={() =>
-                              setCardIndex((i) => Math.min(filteredApplicants.length - 1, i + 1))
-                            }
-                            className="font-medium text-[var(--text-ink)] disabled:opacity-40"
-                          >
-                            Next →
-                          </button>
-                        </div>
-                      </div>
-                    }
-                  />
-
-                  {app.answers && app.answers.length > 0 ? (
-                    <Card variant="paper" className="space-y-2 p-4 text-xs">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-ash)]">
-                        Submitted application answers
-                      </p>
-                      <div className="space-y-2">
-                        {app.answers.map((ans) => (
-                          <div
-                            key={ans.fieldKey}
-                            className="space-y-1.5 border-b border-[var(--border-hairline)] pb-2 last:border-b-0 last:pb-0"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="text-[var(--text-ash)]">{ans.label}</span>
-                              {!ans.images || ans.images.length === 0 ? (
-                                <span className="max-w-[60%] break-words text-right font-medium text-[var(--text-ink)]">
-                                  {/\.(jpe?g|png|webp|heic)\b/i.test(ans.value)
-                                    ? "Legacy upload (re-apply to attach photo preview)"
-                                    : ans.value}
-                                </span>
-                              ) : null}
-                            </div>
-                            {ans.images && ans.images.length > 0 ? (
-                              <div className="grid grid-cols-3 gap-2 pt-0.5">
-                                {ans.images.map((imgUrl, idx) => (
-                                  <a
-                                    key={`${ans.fieldKey}-${idx}`}
-                                    href={imgUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="group relative aspect-square overflow-hidden rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={imgUrl}
-                                      alt={`${ans.label} ${idx + 1}`}
-                                      className="h-full w-full object-cover transition group-hover:scale-105"
-                                    />
-                                  </a>
-                                ))}
-                              </div>
-                            ) : null}
-                          </div>
-                        ))}
-                      </div>
-                    </Card>
-                  ) : null}
-                </div>
-              );
-            })()
           ) : (
             <div className="space-y-2">
               {filteredApplicants.map((app) => {
                 const checked = selectedIds.includes(app.id);
+                const initials =
+                  app.name
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((p) => p[0] ?? "")
+                    .join("")
+                    .toUpperCase() || "CW";
                 return (
-                  <Card key={app.id} variant="paper" className="space-y-2">
+                  <Card
+                    key={app.id}
+                    variant="paper"
+                    className="space-y-2.5 transition hover:border-[var(--surface-obsidian)]/40"
+                  >
                     <div className="flex items-start justify-between gap-2">
-                      <label className="flex items-start gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleSelected(app.id)}
                           aria-label={`Select ${app.name}`}
-                          className="mt-1 h-4 w-4 accent-[var(--surface-obsidian)]"
+                          className="mt-2.5 h-4 w-4 shrink-0 accent-[var(--surface-obsidian)]"
                         />
-                        <div>
-                          <p className="font-display text-sm font-medium text-[var(--text-ink)]">
-                            {app.name}
-                          </p>
-                          <p className="text-xs text-[var(--text-ash)]">
-                            {app.roleTitle} · {app.city} · {app.languages} · {app.experience}
-                          </p>
-                          {app.answers && app.answers.length > 0 ? (
-                            <div className="mt-1.5 flex flex-wrap gap-1.5">
-                              {app.answers.map((ans) => (
-                                <span
-                                  key={ans.fieldKey}
-                                  className="rounded-full bg-[var(--surface-bone)] px-2.5 py-0.5 text-[11px] text-[var(--text-ink)]"
-                                >
-                                  <span className="text-[var(--text-ash)]">{ans.label}:</span>{" "}
-                                  <span className="font-medium">{ans.value}</span>
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                      </label>
+                        <button
+                          type="button"
+                          onClick={() => setActiveApplicantId(app.id)}
+                          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                        >
+                          {app.avatarUrl ? (
+                            <Image
+                              src={app.avatarUrl}
+                              alt={`${app.name} avatar`}
+                              width={40}
+                              height={40}
+                              className="h-10 w-10 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-mint-soft)] font-display text-xs font-semibold text-[#14532d]">
+                              {initials}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <p className="truncate font-display text-sm font-medium text-[var(--text-ink)] hover:underline">
+                              {app.name}
+                            </p>
+                            <p className="truncate text-xs text-[var(--text-ash)]">
+                              {app.roleTitle} · {app.city} · {app.languages} · {app.experience}
+                            </p>
+                            {app.answers && app.answers.length > 0 ? (
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {app.answers.map((ans) => (
+                                  <span
+                                    key={ans.fieldKey}
+                                    className="rounded-full bg-[var(--surface-bone)] px-2.5 py-0.5 text-[11px] text-[var(--text-ink)]"
+                                  >
+                                    <span className="text-[var(--text-ash)]">{ans.label}:</span>{" "}
+                                    <span className="font-medium">{ans.value}</span>
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
+                        </button>
+                      </div>
                       <Badge tone={STATUS_BADGE_TONE[app.status]}>{app.status}</Badge>
                     </div>
-                    <div className="flex flex-wrap gap-1.5 pl-6">
+                    <div className="flex flex-wrap items-center gap-1.5 pl-6">
+                      <button
+                        type="button"
+                        onClick={() => setActiveApplicantId(app.id)}
+                        className="rounded-full bg-[var(--surface-obsidian)] px-3 py-1 text-[11px] font-medium text-white transition hover:opacity-90"
+                      >
+                        View profile card
+                      </button>
                       {app.status !== "shortlisted" && app.status !== "accepted" ? (
                         <button
                           type="button"
-                          onClick={() => updateStatus([app.id], "shortlisted")}
+                          onClick={() => void updateStatus([app.id], "shortlisted")}
                           className="rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[11px] font-medium hover:border-[var(--surface-obsidian)]"
                         >
                           Shortlist
@@ -789,7 +654,7 @@ export function EventOperationsClient({
                       {app.status !== "accepted" ? (
                         <button
                           type="button"
-                          onClick={() => updateStatus([app.id], "accepted")}
+                          onClick={() => void updateStatus([app.id], "accepted")}
                           className="rounded-full bg-[var(--accent-volt)] px-3 py-1 text-[11px] font-semibold text-[var(--surface-obsidian)]"
                         >
                           Accept
@@ -798,7 +663,7 @@ export function EventOperationsClient({
                       {app.status !== "waitlisted" && app.status !== "accepted" ? (
                         <button
                           type="button"
-                          onClick={() => updateStatus([app.id], "waitlisted")}
+                          onClick={() => void updateStatus([app.id], "waitlisted")}
                           className="rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[11px] font-medium hover:border-[var(--surface-obsidian)]"
                         >
                           Waitlist
@@ -807,7 +672,7 @@ export function EventOperationsClient({
                       {app.status !== "rejected" ? (
                         <button
                           type="button"
-                          onClick={() => updateStatus([app.id], "rejected")}
+                          onClick={() => void updateStatus([app.id], "rejected")}
                           className="rounded-full border border-[var(--border-hairline)] px-3 py-1 text-[11px] font-medium text-red-700 hover:border-red-400"
                         >
                           Reject
@@ -819,6 +684,215 @@ export function EventOperationsClient({
               })}
             </div>
           )}
+
+          {/* Profile Card Popup Modal (opens when clicking any applicant) */}
+          {activeApplicantId
+            ? (() => {
+                const idx = filteredApplicants.findIndex((a) => a.id === activeApplicantId);
+                const app =
+                  idx >= 0
+                    ? filteredApplicants[idx]!
+                    : applicants.find((a) => a.id === activeApplicantId);
+                if (!app) return null;
+                const cardContact: CardContactInfo =
+                  app.contact ?? resolveCardContact({ status: app.status });
+                const isSaved = savedWorkerIds.includes(app.workerId);
+                const prevApp = idx > 0 ? filteredApplicants[idx - 1] : null;
+                const nextApp =
+                  idx >= 0 && idx < filteredApplicants.length - 1
+                    ? filteredApplicants[idx + 1]
+                    : null;
+
+                return (
+                  <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`${app.name} profile card`}
+                    onClick={() => setActiveApplicantId(null)}
+                    className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/45 p-4 backdrop-blur-xs"
+                  >
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="relative my-auto w-full max-w-[332px] space-y-2"
+                    >
+                      <div className="flex items-center justify-between px-1">
+                        <Badge tone={STATUS_BADGE_TONE[app.status]}>{app.status}</Badge>
+                        <button
+                          type="button"
+                          onClick={() => setActiveApplicantId(null)}
+                          aria-label="Close profile card"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-sm font-semibold text-[var(--text-ink)] shadow-sm transition hover:bg-[var(--surface-canvas)]"
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <WorkerProfileCard
+                        name={app.name}
+                        city={app.city}
+                        bio={app.bio ?? `${app.roleTitle} applicant · ${app.experience}`}
+                        avatarUrl={app.avatarUrl ?? null}
+                        skills={
+                          app.skills && app.skills.length > 0 ? app.skills : [app.roleTitle]
+                        }
+                        languages={
+                          app.languagesList ??
+                          (app.languages !== "—"
+                            ? app.languages
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean)
+                            : [])
+                        }
+                        ageVerified={Boolean(app.ageVerified)}
+                        eventsCount={app.eventsCount ?? 0}
+                        hoursCount={app.hoursCount ?? 0}
+                        reliabilityLabel={
+                          app.reliabilityLabel ??
+                          ((app.eventsCount ?? 0) > 0 ? "Verified" : "New")
+                        }
+                        contact={cardContact}
+                        compact
+                        saved={isSaved}
+                        onToggleSave={() => toggleSavedWorker(app.workerId)}
+                        footer={
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                aria-label={`Accept ${app.name}`}
+                                onClick={() => void updateStatus([app.id], "accepted")}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--surface-obsidian)] px-3.5 py-2 text-xs font-medium text-white transition hover:opacity-92"
+                              >
+                                <svg
+                                  width="13"
+                                  height="13"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="var(--accent-volt)"
+                                  strokeWidth="2.4"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  aria-hidden="true"
+                                >
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                                <span>
+                                  {app.status === "accepted"
+                                    ? "Accepted ✓"
+                                    : "Select & Accept"}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                aria-label={`Shortlist ${app.name}`}
+                                title="Shortlist"
+                                onClick={() => void updateStatus([app.id], "shortlisted")}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--accent-volt)] bg-[var(--accent-volt)] text-xs font-semibold text-[var(--text-ink)] transition hover:brightness-95"
+                              >
+                                SL
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                aria-label={`Waitlist ${app.name}`}
+                                onClick={() => void updateStatus([app.id], "waitlisted")}
+                                className="rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] py-1.5 text-[11px] font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]"
+                              >
+                                ◷ Waitlist
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Reject ${app.name}`}
+                                onClick={() => void updateStatus([app.id], "rejected")}
+                                className="rounded-full border border-red-200 bg-red-50 py-1.5 text-[11px] font-medium text-red-700 transition hover:bg-red-100"
+                              >
+                                ✕ Reject
+                              </button>
+                            </div>
+
+                            {prevApp || nextApp ? (
+                              <div className="flex items-center justify-between pt-0.5 text-xs">
+                                <button
+                                  type="button"
+                                  disabled={!prevApp}
+                                  onClick={() =>
+                                    prevApp && setActiveApplicantId(prevApp.id)
+                                  }
+                                  className="font-medium text-[var(--text-ash)] disabled:opacity-40"
+                                >
+                                  ← Previous
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={!nextApp}
+                                  onClick={() =>
+                                    nextApp && setActiveApplicantId(nextApp.id)
+                                  }
+                                  className="font-medium text-[var(--text-ink)] disabled:opacity-40"
+                                >
+                                  Next →
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        }
+                      />
+
+                      {app.answers && app.answers.length > 0 ? (
+                        <Card variant="paper" className="space-y-2 rounded-[20px] p-3 text-xs shadow-lg">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-ash)]">
+                            Submitted application answers
+                          </p>
+                          <div className="space-y-2">
+                            {app.answers.map((ans) => (
+                              <div
+                                key={ans.fieldKey}
+                                className="space-y-1.5 border-b border-[var(--border-hairline)] pb-2 last:border-b-0 last:pb-0"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <span className="text-[var(--text-ash)]">{ans.label}</span>
+                                  {!ans.images || ans.images.length === 0 ? (
+                                    <span className="max-w-[60%] break-words text-right font-medium text-[var(--text-ink)]">
+                                      {/\.(jpe?g|png|webp|heic)\b/i.test(ans.value)
+                                        ? "Legacy upload (re-apply to attach photo preview)"
+                                        : ans.value}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {ans.images && ans.images.length > 0 ? (
+                                  <div className="grid grid-cols-3 gap-2 pt-0.5">
+                                    {ans.images.map((imgUrl, idx) => (
+                                      <a
+                                        key={`${ans.fieldKey}-${idx}`}
+                                        href={imgUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="group relative aspect-square overflow-hidden rounded-[12px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
+                                      >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={imgUrl}
+                                          alt={`${ans.label} ${idx + 1}`}
+                                          className="h-full w-full object-cover transition group-hover:scale-105"
+                                        />
+                                      </a>
+                                    ))}
+                                  </div>
+                                ) : null}
+                              </div>
+                            ))}
+                          </div>
+                        </Card>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })()
+            : null}
         </div>
       ) : null}
 
