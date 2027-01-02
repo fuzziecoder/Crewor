@@ -165,12 +165,17 @@ export function EventDetailClient({
 
         {/* Agency profile with Follow */}
         <Card variant="paper" className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-ink)]">
+          <Link
+            href={event.agencyId ? `/agencies/${event.agencyId}` : "#"}
+            className="min-w-0 transition hover:opacity-80"
+          >
+            <p className="truncate text-xs font-medium text-[var(--text-ink)] hover:underline">
               {event.agency} {event.agencyVerified ? "· Verified ✓" : ""}
             </p>
-            <p className="text-[11px] text-[var(--text-ash)]">Team leader: {event.teamLeader}</p>
-          </div>
+            <p className="text-[11px] text-[var(--text-ash)]">
+              View agency profile →
+            </p>
+          </Link>
           <Button
             variant={following ? "secondary" : "primary"}
             onClick={() => toggleFollow(event.agency)}

@@ -13,6 +13,7 @@ export type ListingTab = "paid" | "unpaid" | "ngo" | "for_cause";
 
 export interface LiveEvent {
   id: string;
+  agencyId?: string | null;
   title: string;
   agency: string;
   agencyVerified: boolean;
@@ -60,6 +61,7 @@ const CATEGORY_GRADIENTS: Record<EventCategory, string> = {
 
 export interface RawDbEvent {
   id: string;
+  org_id?: string | null;
   title: string;
   category: string;
   description?: string | null;
@@ -174,6 +176,7 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
 
   return {
     id: String(row.id),
+    agencyId: row.org_id ? String(row.org_id) : null,
     title: String(row.title),
     agency: org?.name || "Verified Agency",
     agencyVerified: org?.status === "verified",

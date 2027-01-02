@@ -13,7 +13,7 @@ export async function GET() {
       supabase
         .from("events")
         .select(
-          "id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
+          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
         )
         .eq("status", "published")
         .order("created_at", { ascending: false }),
@@ -26,7 +26,7 @@ export async function GET() {
       const retry = await supabase
         .from("events")
         .select(
-          "id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
+          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
         )
         .eq("status", "published")
         .order("created_at", { ascending: false });

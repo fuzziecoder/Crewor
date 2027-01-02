@@ -493,16 +493,19 @@ export default function HomePage() {
                 className="flex flex-col justify-between gap-3 rounded-[22px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] p-4 transition hover:border-[var(--surface-obsidian)]/40"
               >
                 <div className="space-y-2.5">
-                  {/* Agency handle row (@agency + Follow pill) */}
+                  {/* Agency handle row (@agency clickable profile + Follow pill) */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
+                    <Link
+                      href={evt.agencyId ? `/agencies/${evt.agencyId}` : `/events/${evt.id}`}
+                      className="flex min-w-0 items-center gap-2 transition hover:opacity-80"
+                    >
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-obsidian)] text-[11px] font-semibold text-white">
                         {evt.agency.slice(0, 1).toUpperCase()}
                       </span>
-                      <span className="truncate text-xs font-medium text-[var(--text-ink)]">
+                      <span className="truncate text-xs font-medium text-[var(--text-ink)] underline-offset-2 hover:underline">
                         @{evt.agency.toLowerCase().replace(/[^a-z0-9]+/g, ".")}
                       </span>
-                    </div>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => toggleFollow(evt.agency)}

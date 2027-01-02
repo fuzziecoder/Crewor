@@ -702,8 +702,10 @@ export function EventOperationsClient({
                             <div className="flex items-start justify-between gap-3">
                               <span className="text-[var(--text-ash)]">{ans.label}</span>
                               {!ans.images || ans.images.length === 0 ? (
-                                <span className="text-right font-medium text-[var(--text-ink)]">
-                                  {ans.value}
+                                <span className="max-w-[60%] break-words text-right font-medium text-[var(--text-ink)]">
+                                  {/\.(jpe?g|png|webp|heic)\b/i.test(ans.value)
+                                    ? "Legacy upload (re-apply to attach photo preview)"
+                                    : ans.value}
                                 </span>
                               ) : null}
                             </div>
