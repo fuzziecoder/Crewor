@@ -503,7 +503,7 @@ export default function HomePage() {
                         {evt.agency.slice(0, 1).toUpperCase()}
                       </span>
                       <span className="truncate text-xs font-medium text-[var(--text-ink)] underline-offset-2 hover:underline">
-                        @{evt.agency.toLowerCase().replace(/[^a-z0-9]+/g, ".")}
+                        @{evt.agencyHandle || evt.agency.toLowerCase().replace(/[^a-z0-9]+/g, ".")}
                       </span>
                     </Link>
                     <button

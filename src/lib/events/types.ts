@@ -14,6 +14,7 @@ export type ListingTab = "paid" | "unpaid" | "ngo" | "for_cause";
 export interface LiveEvent {
   id: string;
   agencyId?: string | null;
+  agencyHandle?: string | null;
   title: string;
   agency: string;
   agencyVerified: boolean;
@@ -74,7 +75,7 @@ export interface RawDbEvent {
   dress_code?: string | null;
   cover_image_url?: string | null;
   created_at: string;
-  organisations?: { name?: string | null; status?: string | null } | Array<{ name?: string | null; status?: string | null }> | null;
+  organisations?: { name?: string | null; handle?: string | null; status?: string | null } | Array<{ name?: string | null; handle?: string | null; status?: string | null }> | null;
   venues?: { name?: string | null; city?: string | null; map_url?: string | null } | Array<{ name?: string | null; city?: string | null; map_url?: string | null }> | null;
   positions?: Array<{
     id?: string;
@@ -178,7 +179,8 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
     id: String(row.id),
     agencyId: row.org_id ? String(row.org_id) : null,
     title: String(row.title),
-    agency: org?.name || "Verified Agency",
+    agency: org?.name || "Crewor Agency",
+    agencyHandle: org?.handle || null,
     agencyVerified: org?.status === "verified",
     category,
     city: String(row.city),

@@ -13,7 +13,7 @@ export async function GET() {
       supabase
         .from("events")
         .select(
-          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
+          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, cover_image_url, created_at, venues(name, city, map_url), positions(id, title, headcount, confirmed_count, male_headcount, female_headcount, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
         )
         .eq("status", "published")
         .order("created_at", { ascending: false }),
@@ -26,7 +26,7 @@ export async function GET() {
       const retry = await supabase
         .from("events")
         .select(
-          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, created_at, organisations(name, status), venues(name, city, map_url), positions(id, title, headcount, confirmed_count, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
+          "id, org_id, title, category, description, city, pay_type, status, is_volunteer, apply_open_at, apply_close_at, dress_code, created_at, venues(name, city, map_url), positions(id, title, headcount, confirmed_count, pay_amount_inr), shifts(label, start_at, end_at), benefits(label)"
         )
         .eq("status", "published")
         .order("created_at", { ascending: false });
@@ -42,8 +42,13 @@ export async function GET() {
     const maleCounts = new Map<string, number>();
     const femaleCounts = new Map<string, number>();
     const userStatusByEvent = new Map<string, string>();
+    const orgInfoById = new Map<string, { name: string; handle: string | null; status: string }>();
 
     const eventIds = (data ?? []).map((r) => String(r.id));
+    const orgIds = Array.from(
+      new Set((data ?? []).map((r) => (r.org_id ? String(r.org_id) : "")).filter(Boolean))
+    );
+
     if (eventIds.length > 0) {
       // Signed-in user's own application statuses per event
       if (authData.user) {
@@ -57,9 +62,33 @@ export async function GET() {
         }
       }
 
-      // Anonymous accepted counts + gender breakdown (zero PII exposed)
+      // Public agency display name/handle + anonymous accepted counts (ZERO private user PII)
       try {
         const admin = createAdminClient();
+        if (orgIds.length > 0) {
+          let { data: orgRows, error: orgErr } = await admin
+            .from("organisations")
+            .select("id, name, handle, status")
+            .in("id", orgIds);
+          if (orgErr && /handle/i.test(orgErr.message)) {
+            const fallback = await admin
+              .from("organisations")
+              .select("id, name, status")
+              .in("id", orgIds);
+            orgRows = fallback.data as typeof orgRows;
+            orgErr = fallback.error;
+          }
+          if (!orgErr) {
+            for (const o of orgRows ?? []) {
+              orgInfoById.set(String(o.id), {
+                name: String(o.name),
+                handle: (o as { handle?: string | null }).handle ?? null,
+                status: String(o.status),
+              });
+            }
+          }
+        }
+
         const { data: appRows } = await admin
           .from("applications")
           .select("id, event_id, status")
@@ -95,14 +124,17 @@ export async function GET() {
           }
         }
       } catch {
-        // Fallback silently if admin client or application_answers isn't available yet
+        // Fallback silently if admin client isn't available
       }
     }
 
     const events = (data ?? []).map((row) => {
       const id = String(row.id);
+      const oid = row.org_id ? String(row.org_id) : "";
+      const orgInfo = oid ? orgInfoById.get(oid) : undefined;
       return mapDbEventToLiveEvent({
         ...(row as unknown as RawDbEvent),
+        organisations: orgInfo ?? null,
         accepted_count: acceptedCounts.get(id) ?? 0,
         male_accepted: maleCounts.get(id) ?? 0,
         female_accepted: femaleCounts.get(id) ?? 0,

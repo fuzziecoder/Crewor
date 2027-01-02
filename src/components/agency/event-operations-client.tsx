@@ -377,14 +377,14 @@ export function EventOperationsClient({
           eventId,
           eventTitle,
           includePhone: false,
-          columns: ["name", "role", "city", "status", "languages", "experience"],
+          columns: ["name", "age", "city", "role", "email", "languages"],
           rows: filteredApplicants.map((a) => ({
             name: a.name,
-            role: a.roleTitle,
+            age: "—",
             city: a.city,
-            status: a.status,
+            role: a.roleTitle,
+            email: "—",
             languages: a.languages,
-            experience: a.experience,
           })),
         }),
       });

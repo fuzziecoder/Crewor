@@ -37,16 +37,26 @@ export function buildSafeCsv<T extends Record<string, unknown>>(
 }
 
 /**
- * Generates an Excel-compatible SpreadsheetML (.xls) XML workbook with no extra
- * dependencies. Opens cleanly in Microsoft Excel, Google Sheets, and LibreOffice.
- * All cells are both formula-injection neutralized and XML-escaped.
+ * Generates an Excel-compatible SpreadsheetML (.xls) XML workbook with generous
+ * explicit column widths so headers and values never truncate.
  */
 export function buildSafeExcelXml<T extends Record<string, unknown>>(
   rows: T[],
-  columns: Array<{ key: keyof T & string; label: string }>,
+  columns: Array<{ key: keyof T & string; label: string; width?: number }>,
   sheetName = "Crewor Roster"
 ): string {
   const safeSheet = escapeXml(sheetName.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Roster");
+
+  const columnDefs = columns
+    .map((c) => {
+      const maxLen = Math.max(
+        c.label.length,
+        ...rows.map((r) => String(r[c.key] ?? "").length)
+      );
+      const width = c.width ?? Math.min(260, Math.max(95, maxLen * 8 + 20));
+      return `<Column ss:AutoFitWidth="1" ss:Width="${width}"/>`;
+    })
+    .join("");
 
   const headerCells = columns
     .map(
@@ -79,6 +89,7 @@ export function buildSafeExcelXml<T extends Record<string, unknown>>(
     `</Styles>`,
     `<Worksheet ss:Name="${safeSheet}">`,
     `<Table>`,
+    columnDefs,
     `<Row>${headerCells}</Row>`,
     bodyRows,
     `</Table>`,
