@@ -100,14 +100,54 @@ export async function PATCH(
     await supabase.from("applications").update(extras).eq("id", id);
   }
 
+  // Auto-join selected volunteers into the event's private chat group
+  if (dbStatus === "selected") {
+    try {
+      let { data: channel } = await supabase
+        .from("channels")
+        .select("id")
+        .eq("event_id", app.event_id)
+        .maybeSingle();
+
+      if (!channel) {
+        const { data: createdChannel } = await supabase
+          .from("channels")
+          .insert({
+            event_id: app.event_id,
+            name: `${evt.title ?? "Event"} Crew Group`,
+          })
+          .select("id")
+          .maybeSingle();
+        channel = createdChannel;
+      }
+
+      const { data: workerProfile } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", app.worker_id)
+        .maybeSingle();
+
+      if (channel?.id) {
+        await supabase.from("messages").insert({
+          channel_id: channel.id,
+          sender_id: user.id,
+          body: `${workerProfile?.display_name || "A volunteer"} joined the event group.`,
+          is_announcement: true,
+        });
+      }
+    } catch {
+      // Non-fatal: group auto-creates on first visit too
+    }
+  }
+
   // Send in-app notification to volunteer
   await supabase.from("notifications").insert({
     user_id: app.worker_id,
-    title: `Application ${parsed.data.status}`,
+    title: `Application ${dbStatus}`,
     body: shouldIssueQr
-      ? `Your application for "${evt.title ?? "an event"}" is ${parsed.data.status}. Your unique QR Crew Pass is ready in My Shifts.`
-      : `Your application status for "${evt.title ?? "an event"}" was updated to ${parsed.data.status}.`,
-    link: shouldIssueQr ? "/schedule" : "/applications",
+      ? `Your application for "${evt.title ?? "an event"}" is ${dbStatus}. Your unique QR Crew Pass is ready in My Shifts and your private event group is open.`
+      : `Your application status for "${evt.title ?? "an event"}" was updated to ${dbStatus}.`,
+    link: dbStatus === "selected" ? `/events/${app.event_id}/group` : shouldIssueQr ? "/schedule" : "/applications",
   });
 
   return NextResponse.json({

@@ -396,6 +396,28 @@ export async function POST(request: Request) {
         ? "Event published live!"
         : "Event saved as draft.";
 
+    // Auto-create the private event group channel & welcome announcement
+    try {
+      const { data: channel } = await supabase
+        .from("channels")
+        .insert({
+          event_id: eventRow.id,
+          name: `${parsed.data.title} Crew Group`,
+        })
+        .select("id")
+        .maybeSingle();
+      if (channel?.id) {
+        await supabase.from("messages").insert({
+          channel_id: channel.id,
+          sender_id: user.id,
+          body: `Welcome to the private crew group for "${parsed.data.title}". Selected volunteers join automatically.`,
+          is_announcement: true,
+        });
+      }
+    } catch {
+      // Best-effort auto-channel; /api/events/[id]/messages also auto-creates on first open
+    }
+
     return NextResponse.json({
       ok: true,
       eventId: eventRow.id,
