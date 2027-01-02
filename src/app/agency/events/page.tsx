@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { Badge, Card, EmptyState } from "@/components/ui/primitives";
+import { EventStatusControls } from "@/components/agency/event-status-controls";
+import { Card, EmptyState } from "@/components/ui/primitives";
 import { getAppSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -136,9 +137,10 @@ export default async function AgencyEventsPage() {
                   {evt.city} · {evt.dateLabel} · {evt.applicationCount} applications
                 </p>
               </div>
-              <Badge tone={evt.status === "published" ? "lime" : "neutral"}>
-                {evt.confirmedCount}/{evt.headcount} accepted
-              </Badge>
+              <EventStatusControls
+                eventId={evt.id}
+                initialStatus={evt.status}
+              />
             </div>
             <div className="flex flex-wrap items-center gap-3 text-xs font-medium">
               <Link
