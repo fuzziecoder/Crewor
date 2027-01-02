@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ApplicationFormBuilder } from "@/components/agency/form-builder";
 import { CitySelect } from "@/components/ui/city-select";
@@ -88,7 +88,8 @@ export default function NewEventPage() {
   const [rawText, setRawText] = useState(SAMPLE_WHATSAPP_POST);
   const [parsed, setParsed] = useState<ParsedWhatsAppPost | null>(null);
 
-  // Submission state
+  // Submission state (ref guard prevents rapid double-click duplicate posts)
+  const submittingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -202,9 +203,12 @@ export default function NewEventPage() {
   }
 
   async function submitEvent(publish: boolean) {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError(null);
     setSuccessMsg(null);
     setSaving(true);
+    let succeeded = false;
     try {
       const res = await fetch("/api/agency/events", {
         method: "POST",
@@ -254,15 +258,18 @@ export default function NewEventPage() {
         setError(data.error ?? "Could not save event. Please check your details.");
         return;
       }
-      setSuccessMsg(data.message ?? "Event saved.");
-      setTimeout(() => {
-        router.replace(data.redirectTo ?? "/agency/events");
-        router.refresh();
-      }, 900);
+      succeeded = true;
+      setSuccessMsg(data.message ?? "Event saved. Redirecting...");
+      router.replace(data.redirectTo ?? "/agency/events");
+      router.refresh();
     } catch {
       setError("Network error. Please try again.");
     } finally {
-      setSaving(false);
+      // Keep button locked after success so user cannot click Publish a second time
+      if (!succeeded) {
+        submittingRef.current = false;
+        setSaving(false);
+      }
     }
   }
 
