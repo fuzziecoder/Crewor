@@ -21,6 +21,8 @@ export interface LiveEvent {
   category: EventCategory;
   city: string;
   venue: string;
+  lat?: number | null;
+  lng?: number | null;
   distanceKm: number;
   mapUrl: string;
   dateLabel: string;
@@ -76,7 +78,7 @@ export interface RawDbEvent {
   cover_image_url?: string | null;
   created_at: string;
   organisations?: { name?: string | null; handle?: string | null; status?: string | null } | Array<{ name?: string | null; handle?: string | null; status?: string | null }> | null;
-  venues?: { name?: string | null; city?: string | null; map_url?: string | null } | Array<{ name?: string | null; city?: string | null; map_url?: string | null }> | null;
+  venues?: { name?: string | null; city?: string | null; map_url?: string | null; lat?: number | null; lng?: number | null } | Array<{ name?: string | null; city?: string | null; map_url?: string | null; lat?: number | null; lng?: number | null }> | null;
   positions?: Array<{
     id?: string;
     title?: string | null;
@@ -105,6 +107,29 @@ function getWhenTag(startIso: string | null | undefined): "today" | "tomorrow" |
   if (diffDays === 0) return "today";
   if (diffDays === 1) return "tomorrow";
   return "upcoming";
+}
+
+export function extractCoordsFromMapUrl(
+  url: string | null | undefined
+): { lat: number; lng: number } | null {
+  if (!url) return null;
+  // Patterns: @lat,lng  |  ?q=lat,lng  |  !3dlat!4dlng
+  const patterns = [
+    /@(-?\d+\.\d+),(-?\d+\.\d+)/,
+    /[?&](?:q|ll|destination)=(-?\d+\.\d+),(-?\d+\.\d+)/,
+    /!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,
+  ];
+  for (const re of patterns) {
+    const m = re.exec(url);
+    if (m) {
+      const lat = Number(m[1]);
+      const lng = Number(m[2]);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        return { lat, lng };
+      }
+    }
+  }
+  return null;
 }
 
 export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
@@ -185,6 +210,8 @@ export function mapDbEventToLiveEvent(row: RawDbEvent): LiveEvent {
     category,
     city: String(row.city),
     venue: venue?.name || row.city,
+    lat: venue?.lat !== null && venue?.lat !== undefined ? Number(venue.lat) : extractCoordsFromMapUrl(venue?.map_url)?.lat ?? null,
+    lng: venue?.lng !== null && venue?.lng !== undefined ? Number(venue.lng) : extractCoordsFromMapUrl(venue?.map_url)?.lng ?? null,
     distanceKm: 0,
     mapUrl: venue?.map_url || `https://maps.google.com/?q=${encodeURIComponent(venue?.name || row.city)}`,
     dateLabel,
