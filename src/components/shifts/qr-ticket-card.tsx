@@ -11,6 +11,7 @@ export interface QrTicketProps {
   roleTitle: string;
   status: "shortlisted" | "selected" | "confirmed";
   code: string;
+  mapUrl?: string | null;
   coverGradient?: string;
 }
 
@@ -22,6 +23,7 @@ export function QrTicketCard({
   roleTitle,
   status,
   code,
+  mapUrl,
   coverGradient = "linear-gradient(135deg, #1A1E1F 0%, #244032 55%, #A3EA75 100%)",
 }: QrTicketProps) {
   const [showQr, setShowQr] = useState(false);
@@ -174,6 +176,18 @@ export function QrTicketCard({
           </span>
         </button>
       </div>
+
+      {mapUrl && (status === "selected" || status === "confirmed") ? (
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 py-2.5 text-xs font-medium text-white transition hover:bg-white/20"
+        >
+          <span aria-hidden="true">📍</span>
+          <span>Open venue map →</span>
+        </a>
+      ) : null}
     </div>
   );
 }

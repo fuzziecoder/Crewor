@@ -18,6 +18,7 @@ interface ShiftTicket {
   roleTitle: string;
   status: "shortlisted" | "selected" | "confirmed";
   checkedInAt?: string | null;
+  mapUrl?: string | null;
   code: string;
 }
 
@@ -31,7 +32,7 @@ export default async function SchedulePage() {
   const { data: appRows, error } = await supabase
     .from("applications")
     .select(
-      "id, event_id, status, created_at, events(title, city, venues(name)), positions(title)"
+      "id, event_id, status, created_at, events(title, city, venues(name, map_url)), positions(title)"
     )
     .eq("worker_id", session.userId)
     .in("status", ["shortlisted", "selected"])
@@ -55,8 +56,8 @@ export default async function SchedulePage() {
 
   const tickets: ShiftTicket[] = (appRows ?? []).map((row) => {
     const rawEvt = row.events as
-      | { title?: string; city?: string; venues?: { name?: string } | Array<{ name?: string }> | null }
-      | Array<{ title?: string; city?: string; venues?: { name?: string } | Array<{ name?: string }> | null }>
+      | { title?: string; city?: string; venues?: { name?: string; map_url?: string } | Array<{ name?: string; map_url?: string }> | null }
+      | Array<{ title?: string; city?: string; venues?: { name?: string; map_url?: string } | Array<{ name?: string; map_url?: string }> | null }>
       | null;
     const evt = Array.isArray(rawEvt) ? rawEvt[0] : rawEvt;
     const venueObj = Array.isArray(evt?.venues) ? evt?.venues[0] : evt?.venues;
@@ -88,6 +89,12 @@ export default async function SchedulePage() {
       roleTitle: posObj?.title || "Volunteer Crew",
       status,
       checkedInAt: attByEvent.get(String((row as { event_id?: string }).event_id ?? "")) ?? null,
+      mapUrl:
+        (status === "selected" || status === "confirmed") && venueObj?.map_url
+          ? String(venueObj.map_url)
+          : status === "selected" || status === "confirmed"
+          ? `https://maps.google.com/?q=${encodeURIComponent(venueObj?.name || evt?.city || "India")}`
+          : null,
       code,
     };
   });
@@ -148,6 +155,7 @@ export default async function SchedulePage() {
                 venue={t.venue}
                 roleTitle={t.roleTitle}
                 status={t.status}
+                mapUrl={t.mapUrl}
                 code={t.code}
               />
             </div>
