@@ -501,10 +501,10 @@ export default function EditAgencyEventPage() {
               <Field label="Headcount (spots)">
                 <input type="number" min={1} value={headcount} onChange={(e) => setHeadcount(e.target.value)} className={inputClassName} />
               </Field>
-              <Field label="Male spots (optional)" hint="Requires stated reason below">
+              <Field label="Male spots (optional)">
                 <input type="number" min={0} value={maleHeadcount} onChange={(e) => setMaleHeadcount(e.target.value)} placeholder="e.g. 5" className={inputClassName} />
               </Field>
-              <Field label="Female spots (optional)" hint="Requires stated reason below">
+              <Field label="Female spots (optional)">
                 <input type="number" min={0} value={femaleHeadcount} onChange={(e) => setFemaleHeadcount(e.target.value)} placeholder="e.g. 5" className={inputClassName} />
               </Field>
               {payType === "paid" || payType === "stipend" ? (
@@ -609,18 +609,13 @@ export default function EditAgencyEventPage() {
               <Field label="Applications close (optional)">
                 <input type="datetime-local" value={applyCloseAt} onChange={(e) => setApplyCloseAt(e.target.value)} className={inputClassName} />
               </Field>
-              <Field label="Gender requirement (optional)" hint="Only if the role genuinely requires it">
+              <Field label="Gender requirement (optional)">
                 <select value={genderRequirement} onChange={(e) => setGenderRequirement(e.target.value)} className={inputClassName}>
                   <option value="">No preference (open to all)</option>
                   <option value="female">Female only</option>
                   <option value="male">Male only</option>
                 </select>
               </Field>
-              {genderRequirement ? (
-                <Field label="Stated reason (required)">
-                  <input value={genderRequirementReason} onChange={(e) => setGenderRequirementReason(e.target.value)} placeholder="e.g. Women-only changing room attendant" className={inputClassName} />
-                </Field>
-              ) : null}
             </div>
           </Card>
 

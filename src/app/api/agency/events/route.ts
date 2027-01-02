@@ -125,15 +125,6 @@ const manualEventPayloadSchema = z
   })
   .refine(
     (v) =>
-      !v.genderRequirement ||
-      v.genderRequirementReason.trim().length >= 5,
-    {
-      message: "Please state a clear reason when specifying a gender requirement.",
-      path: ["genderRequirementReason"],
-    }
-  )
-  .refine(
-    (v) =>
       (v.payType !== "paid" && v.payType !== "stipend") ||
       (typeof v.payAmountInr === "number" && v.payAmountInr > 0),
     {
@@ -284,7 +275,8 @@ export async function POST(request: Request) {
         pay_amount_inr: payAmount,
         gender_requirement: parsed.data.genderRequirement || null,
         gender_requirement_reason: parsed.data.genderRequirement
-          ? parsed.data.genderRequirementReason
+          ? parsed.data.genderRequirementReason.trim() ||
+            "Role-specific gender requirement specified by organiser."
           : null,
       })
       .select("id")

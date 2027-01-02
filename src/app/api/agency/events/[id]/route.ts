@@ -306,7 +306,8 @@ export async function PATCH(
     if (parsed.data.genderRequirement !== undefined) {
       posUpdate.gender_requirement = parsed.data.genderRequirement || null;
       posUpdate.gender_requirement_reason = parsed.data.genderRequirement
-        ? parsed.data.genderRequirementReason || null
+        ? parsed.data.genderRequirementReason?.trim() ||
+          "Role-specific gender requirement specified by organiser."
         : null;
     }
 

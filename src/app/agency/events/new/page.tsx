@@ -81,7 +81,7 @@ export default function NewEventPage() {
   const [coverNote, setCoverNote] = useState<string | null>(null);
   const [isVolunteer, setIsVolunteer] = useState(false);
   const [genderRequirement, setGenderRequirement] = useState("");
-  const [genderRequirementReason, setGenderRequirementReason] = useState("");
+  const [genderRequirementReason] = useState("");
   const [sourceWhatsappText, setSourceWhatsappText] = useState("");
 
   // WhatsApp parser state
@@ -537,7 +537,7 @@ export default function NewEventPage() {
                 />
               </Field>
 
-              <Field label="Male spots (optional)" hint="Requires stated reason below">
+              <Field label="Male spots (optional)">
                 <input
                   type="number"
                   min={0}
@@ -549,7 +549,7 @@ export default function NewEventPage() {
                 />
               </Field>
 
-              <Field label="Female spots (optional)" hint="Requires stated reason below">
+              <Field label="Female spots (optional)">
                 <input
                   type="number"
                   min={0}
@@ -744,7 +744,7 @@ export default function NewEventPage() {
                 />
               </Field>
 
-              <Field label="Gender requirement (optional)" hint="Only if the role genuinely requires it">
+              <Field label="Gender requirement (optional)">
                 <select
                   value={genderRequirement}
                   onChange={(e) => setGenderRequirement(e.target.value)}
@@ -755,18 +755,6 @@ export default function NewEventPage() {
                   <option value="male">Male only</option>
                 </select>
               </Field>
-
-              {genderRequirement ? (
-                <Field label="Stated reason (required)">
-                  <input
-                    required
-                    value={genderRequirementReason}
-                    onChange={(e) => setGenderRequirementReason(e.target.value)}
-                    placeholder="e.g. Women-only changing room attendant"
-                    className={inputClassName}
-                  />
-                </Field>
-              ) : null}
             </div>
           </Card>
 
