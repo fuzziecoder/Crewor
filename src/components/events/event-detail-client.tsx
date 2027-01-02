@@ -53,8 +53,16 @@ export function EventDetailClient({
   return (
     <div className="bg-crewor-app mx-auto flex min-h-dvh w-full max-w-md flex-col pb-24 lg:max-w-4xl lg:px-6 lg:pt-6">
       {/* Full-bleed TripGlide-style cover hero */}
-      <div className="relative h-64 w-full lg:h-72 lg:rounded-[28px]" style={{ background: event.coverGradient }}>
-        <div className="pt-safe flex items-center justify-between px-4">
+      <div className="relative h-64 w-full overflow-hidden lg:h-72 lg:rounded-[28px]" style={{ background: event.coverGradient }}>
+        {event.coverImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={event.coverImageUrl}
+            alt={event.title}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : null}
+        <div className="pt-safe relative z-10 flex items-center justify-between px-4">
           <Link
             href="/events"
             aria-label="Back"
