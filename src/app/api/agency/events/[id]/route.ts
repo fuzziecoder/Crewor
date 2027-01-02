@@ -58,6 +58,18 @@ const updateEventSchema = z.object({
     .max(2000)
     .refine((v) => !containsAadhaarLikeNumber(v), "Aadhaar numbers are not allowed")
     .optional(),
+  coverImageUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) =>
+        v.startsWith("https://") ||
+        v.startsWith("http://") ||
+        v.startsWith("data:image/webp;base64,"),
+      "Enter a valid image URL or uploaded WebP image"
+    )
+    .nullable()
+    .optional(),
   dressCode: z.string().trim().max(200).nullable().optional(),
   payType: payTypeSchema.optional(),
   payAmountInr: z.number().int().min(0).max(500000).nullable().optional(),
@@ -162,8 +174,8 @@ export async function GET(
   const auth = await verifyOwnership(id);
   if ("error" in auth) return auth.error;
 
-  // Best-effort load of optional form fields and gender split spot counts
-  const [{ data: fieldRows }, { data: posExtras }] = await Promise.all([
+  // Best-effort load of optional form fields, gender split, and cover_image_url
+  const [{ data: fieldRows }, { data: posExtras }, { data: coverRow }] = await Promise.all([
     auth.supabase
       .from("event_form_fields")
       .select(
@@ -177,11 +189,18 @@ export async function GET(
       .eq("event_id", id)
       .limit(1)
       .maybeSingle(),
+    auth.supabase
+      .from("events")
+      .select("cover_image_url")
+      .eq("id", id)
+      .maybeSingle(),
   ]);
 
   return NextResponse.json({
     event: {
       ...auth.evt,
+      cover_image_url:
+        coverRow && "cover_image_url" in coverRow ? coverRow.cover_image_url : null,
       male_headcount:
         posExtras && "male_headcount" in posExtras ? posExtras.male_headcount : null,
       female_headcount:
@@ -238,6 +257,7 @@ export async function PATCH(
   if (parsed.data.category !== undefined) updateFields.category = parsed.data.category;
   if (parsed.data.city !== undefined) updateFields.city = parsed.data.city;
   if (parsed.data.description !== undefined) updateFields.description = parsed.data.description;
+  if (parsed.data.coverImageUrl !== undefined) updateFields.cover_image_url = parsed.data.coverImageUrl;
   if (parsed.data.dressCode !== undefined) updateFields.dress_code = parsed.data.dressCode;
   if (parsed.data.payType !== undefined) updateFields.pay_type = parsed.data.payType;
   if (parsed.data.status !== undefined) updateFields.status = parsed.data.status;
@@ -255,9 +275,10 @@ export async function PATCH(
       .update(updateFields)
       .eq("id", id);
 
-    if (updateErr && "is_paused" in updateFields && /is_paused/i.test(updateErr.message)) {
+    if (updateErr && /(is_paused|cover_image_url)/i.test(updateErr.message)) {
       const rest = { ...updateFields };
-      delete rest.is_paused;
+      if (/is_paused/i.test(updateErr.message)) delete rest.is_paused;
+      if (/cover_image_url/i.test(updateErr.message)) delete rest.cover_image_url;
       if (Object.keys(rest).length > 0) {
         const retry = await auth.supabase.from("events").update(rest).eq("id", id);
         updateErr = retry.error;

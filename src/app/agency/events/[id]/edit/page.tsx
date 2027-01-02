@@ -49,6 +49,7 @@ interface LoadedEvent {
   category: string;
   city: string;
   description: string | null;
+  cover_image_url?: string | null;
   dress_code: string | null;
   pay_type: string;
   status: "draft" | "published" | "closed";
@@ -103,6 +104,9 @@ export default function EditAgencyEventPage() {
   const [category, setCategory] = useState("weddings");
   const [city, setCity] = useState("");
   const [description, setDescription] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverNote, setCoverNote] = useState<string | null>(null);
   const [roleTitle, setRoleTitle] = useState("");
   const [headcount, setHeadcount] = useState("10");
   const [maleHeadcount, setMaleHeadcount] = useState("");
@@ -138,6 +142,7 @@ export default function EditAgencyEventPage() {
         setCategory(e.category);
         setCity(e.city);
         setDescription(e.description ?? "");
+        setCoverImageUrl(e.cover_image_url ?? "");
         setRoleTitle(pos?.title ?? "");
         setHeadcount(String(pos?.headcount ?? 10));
         setMaleHeadcount(
@@ -230,6 +235,42 @@ export default function EditAgencyEventPage() {
     setShifts((prev) => prev.filter((_, i) => i !== idx));
   }
 
+  async function handleCoverFileChange(file: File | null) {
+    if (!file) return;
+    setError(null);
+    setCoverNote(null);
+    setUploadingCover(true);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxWidth = 1200;
+      const scale = Math.min(1, maxWidth / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not initialize image converter.");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const webpBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/webp", 0.8)
+      );
+      if (!webpBlob) throw new Error("Could not convert image to WebP.");
+
+      const fd = new FormData();
+      fd.append("file", new File([webpBlob], "event-cover.webp", { type: "image/webp" }));
+      const res = await fetch("/api/agency/events/cover", { method: "POST", body: fd });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || "Could not upload cover image.");
+
+      setCoverImageUrl(data.url);
+      setCoverNote(`Converted to WebP (${Math.round(webpBlob.size / 1024)} KB)`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not process image.");
+    } finally {
+      setUploadingCover(false);
+    }
+  }
+
   async function saveChanges(overrides?: Partial<{ status: "draft" | "published" | "closed"; isPaused: boolean }>) {
     setError(null);
     setSuccessMsg(null);
@@ -243,6 +284,7 @@ export default function EditAgencyEventPage() {
           category,
           city,
           description,
+          coverImageUrl: coverImageUrl.trim() || null,
           roleTitle: roleTitle || undefined,
           headcount: Number(headcount),
           maleHeadcount: maleHeadcount ? Number(maleHeadcount) : null,
@@ -390,6 +432,60 @@ export default function EditAgencyEventPage() {
               <div className="sm:col-span-2">
                 <Field label="About this event">
                   <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} className={inputClassName} />
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field
+                  label="Event cover image (optional — auto-converts to .webp)"
+                  hint="Upload from device or paste a URL. Leave blank for a clean text-only feed card."
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-canvas)] px-4 py-2 text-xs font-medium text-[var(--text-ink)] transition hover:border-[var(--surface-obsidian)]">
+                        {uploadingCover ? "Converting to .webp..." : "Upload new image"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingCover}
+                          className="hidden"
+                          onChange={(e) => void handleCoverFileChange(e.target.files?.[0] ?? null)}
+                        />
+                      </label>
+                      {coverNote ? <Badge tone="mint">{coverNote}</Badge> : null}
+                      {coverImageUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCoverImageUrl("");
+                            setCoverNote(null);
+                          }}
+                          className="text-xs text-[var(--text-ash)] underline"
+                        >
+                          Remove image
+                        </button>
+                      ) : null}
+                    </div>
+                    <input
+                      type="url"
+                      value={coverImageUrl.startsWith("data:") ? "" : coverImageUrl}
+                      onChange={(e) => {
+                        setCoverImageUrl(e.target.value);
+                        setCoverNote(null);
+                      }}
+                      placeholder="https://.../event-cover.webp"
+                      className={inputClassName}
+                    />
+                    {coverImageUrl ? (
+                      <div className="relative h-36 w-full overflow-hidden rounded-[14px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={coverImageUrl}
+                          alt="Event cover preview"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                 </Field>
               </div>
             </div>
