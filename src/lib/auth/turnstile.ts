@@ -23,7 +23,7 @@ export async function verifyTurnstileToken({
 }: {
   token: string | undefined;
   remoteIp?: string;
-  expectedAction?: string;
+  expectedAction?: string | string[];
   expectedHostname?: string;
 }): Promise<TurnstileVerificationResult> {
   if (typeof window !== "undefined") {
@@ -77,8 +77,13 @@ export async function verifyTurnstileToken({
       return { ok: false, error: "Verification failed. Please retry the check." };
     }
 
-    if (expectedAction && data.action && data.action !== expectedAction) {
-      return { ok: false, error: "Verification action mismatch. Please refresh and try again." };
+    if (expectedAction && data.action) {
+      const allowedActions = Array.isArray(expectedAction)
+        ? expectedAction
+        : [expectedAction];
+      if (!allowedActions.includes(data.action)) {
+        return { ok: false, error: "Verification action mismatch. Please refresh and try again." };
+      }
     }
 
     if (

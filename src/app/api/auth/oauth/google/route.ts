@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const turnstile = await verifyTurnstileToken({
       token: body.turnstileToken,
       remoteIp: ip,
-      expectedAction: "google_oauth",
+      expectedAction: ["signin", "signup", "google_oauth"],
       expectedHostname,
     });
     if (!turnstile.ok) {

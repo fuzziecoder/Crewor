@@ -4,6 +4,7 @@ import { checkAuthRateLimit } from "@/lib/auth/rate-limit";
 import { extractClientIp, getSiteUrl, sanitizeNextPath } from "@/lib/auth/redirects";
 import { SESSION_COOKIE_NAME, getHomeRouteForRole, type AppRole } from "@/lib/auth/session";
 import { verifyTurnstileToken } from "@/lib/auth/turnstile";
+import { formatUserAgentSummary, sendNewLoginAlertEmail } from "@/lib/email/notifications";
 import { signInSchema } from "@/lib/validation/auth";
 
 export async function POST(request: Request) {
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
     // Check profile status and onboarding completion
     const { data: profile } = await supabase
       .from("profiles")
-      .select("dob, city, is_active")
+      .select("display_name, dob, city, is_active")
       .eq("id", data.user.id)
       .maybeSingle();
 
@@ -110,6 +111,16 @@ export async function POST(request: Request) {
       : safeNext
       ? `/onboarding?next=${encodeURIComponent(safeNext)}`
       : "/onboarding";
+
+    if (data.user.email) {
+      await sendNewLoginAlertEmail({
+        to: data.user.email,
+        name: profile?.display_name || "there",
+        device: formatUserAgentSummary(request.headers.get("user-agent")),
+        resetUrl: `${siteUrl}/forgot-password`,
+        baseUrl: siteUrl,
+      });
+    }
 
     const response = NextResponse.json({ ok: true, redirectTo });
     // Clear any legacy demo cookie

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/auth/redirects";
 import { getAppSession } from "@/lib/auth/session";
+import { dispatchAgencyVerifiedEmails } from "@/lib/email/dispatch";
 import { createClient } from "@/lib/supabase/server";
 
 const patchOrgSchema = z.object({
@@ -103,6 +105,16 @@ export async function PATCH(
           status: parsed.data.status,
           note: parsed.data.verificationNotes,
         },
+      });
+    }
+
+    if (parsed.data.status === "verified") {
+      const siteUrl = getSiteUrl(request);
+      await dispatchAgencyVerifiedEmails({
+        orgId: String(updated.id),
+        orgName: String(updated.name),
+        agencyUrl: `${siteUrl}/agency`,
+        baseUrl: siteUrl,
       });
     }
 

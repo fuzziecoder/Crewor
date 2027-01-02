@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/auth/redirects";
+import { sendEventSelectionOfferEmail } from "@/lib/email/notifications";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const updateSchema = z.object({
@@ -135,8 +138,66 @@ export async function PATCH(
           is_announcement: true,
         });
       }
+
+      // Send selection offer email strictly to this selected worker via Resend
+      const admin = createAdminClient();
+      const [{ data: workerAuth }, { data: fullEvent }] = await Promise.all([
+        admin.auth.admin.getUserById(app.worker_id),
+        admin
+          .from("events")
+          .select(
+            "title, city, pay_type, venues(name), positions(title, pay_amount_inr), shifts(start_at, label)"
+          )
+          .eq("id", app.event_id)
+          .maybeSingle(),
+      ]);
+
+      const workerEmail = workerAuth?.user?.email;
+      if (workerEmail) {
+        const rawVenue = fullEvent?.venues as
+          | { name?: string }
+          | Array<{ name?: string }>
+          | null;
+        const venueName = (Array.isArray(rawVenue) ? rawVenue[0] : rawVenue)?.name;
+        const posList = Array.isArray(fullEvent?.positions) ? fullEvent.positions : [];
+        const firstPos = posList[0] as
+          | { title?: string; pay_amount_inr?: number | null }
+          | undefined;
+        const shiftList = Array.isArray(fullEvent?.shifts) ? fullEvent.shifts : [];
+        const firstShift = shiftList[0] as
+          | { start_at?: string | null; label?: string | null }
+          | undefined;
+        const dateLabel = firstShift?.start_at
+          ? new Date(firstShift.start_at).toLocaleDateString("en-IN", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            }) + (firstShift.label ? ` · ${firstShift.label}` : "")
+          : "Check event group for reporting schedule";
+        const payLabel =
+          fullEvent?.pay_type === "unpaid"
+            ? "Volunteer / Non-cash benefits"
+            : firstPos?.pay_amount_inr
+            ? `₹${firstPos.pay_amount_inr}`
+            : String(fullEvent?.pay_type ?? "See event details");
+        const siteUrl = getSiteUrl(request);
+
+        await sendEventSelectionOfferEmail({
+          to: workerEmail,
+          name: workerProfile?.display_name || "Crew Member",
+          eventTitle: String(fullEvent?.title ?? evt.title ?? "Crewor Event"),
+          roleTitle: firstPos?.title || "Crew Member",
+          dateLabel,
+          venue: venueName
+            ? `${venueName}${fullEvent?.city ? `, ${fullEvent.city}` : ""}`
+            : String(fullEvent?.city ?? "See event group"),
+          payLabel,
+          offerUrl: `${siteUrl}/events/${app.event_id}/group`,
+          baseUrl: siteUrl,
+        });
+      }
     } catch {
-      // Non-fatal: group auto-creates on first visit too
+      // Non-fatal: group auto-creates on first visit too & email failures never block selection
     }
   }
 

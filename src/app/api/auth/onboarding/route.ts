@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { sanitizeNextPath } from "@/lib/auth/redirects";
+import { getSiteUrl, sanitizeNextPath } from "@/lib/auth/redirects";
 import { getHomeRouteForRole } from "@/lib/auth/session";
+import {
+  sendWelcomeOrganisationEmail,
+  sendWelcomeVolunteerEmail,
+} from "@/lib/email/notifications";
 import { containsAadhaarLikeNumber, isAtLeast18 } from "@/lib/validation/auth";
 
 const onboardingSchema = z
@@ -118,6 +122,26 @@ export async function POST(request: Request) {
 
     const nextSafe = sanitizeNextPath(parsed.data.next);
     const redirectTo = nextSafe ?? getHomeRouteForRole(parsed.data.role);
+
+    if (user.email) {
+      const siteUrl = getSiteUrl(request);
+      if (parsed.data.role === "agency" && parsed.data.orgName) {
+        await sendWelcomeOrganisationEmail({
+          to: user.email,
+          name: parsed.data.name,
+          orgName: parsed.data.orgName,
+          agencyUrl: `${siteUrl}/agency`,
+          baseUrl: siteUrl,
+        });
+      } else {
+        await sendWelcomeVolunteerEmail({
+          to: user.email,
+          name: parsed.data.name,
+          appUrl: `${siteUrl}/events`,
+          baseUrl: siteUrl,
+        });
+      }
+    }
 
     return NextResponse.json({ ok: true, redirectTo });
   } catch {

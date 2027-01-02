@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/auth/redirects";
+import { sendNewApplicantAlertEmails } from "@/lib/email/notifications";
 import { BANNED_DOC_PATTERN } from "@/lib/forms/templates";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 const answerSchema = z.object({
@@ -71,7 +74,7 @@ export async function POST(request: Request) {
   // Ensure event exists and is published
   const { data: evt } = await supabase
     .from("events")
-    .select("id, status, title, apply_open_at, apply_close_at, positions(id)")
+    .select("id, org_id, status, title, apply_open_at, apply_close_at, positions(id, title)")
     .eq("id", parsed.data.eventId)
     .maybeSingle();
 
@@ -112,8 +115,8 @@ export async function POST(request: Request) {
   }
 
   const positions = Array.isArray(evt.positions) ? evt.positions : [];
-  const positionId =
-    parsed.data.positionId || (positions[0] as { id?: string } | undefined)?.id;
+  const primaryPos = positions[0] as { id?: string; title?: string } | undefined;
+  const positionId = parsed.data.positionId || primaryPos?.id;
 
   const { data: created, error: appErr } = await supabase
     .from("applications")
@@ -143,6 +146,57 @@ export async function POST(request: Request) {
         file_path: a.filePath ?? null,
       }))
     );
+  }
+
+  try {
+    const admin = createAdminClient();
+    const [{ data: applicantProfile }, { data: staffRows }] = await Promise.all([
+      admin.from("profiles").select("display_name, city").eq("id", user.id).maybeSingle(),
+      admin
+        .from("memberships")
+        .select("user_id, role")
+        .eq("org_id", evt.org_id)
+        .in("role", ["owner", "recruiter", "event_manager", "organiser"])
+        .limit(10),
+    ]);
+
+    const staffIds = Array.from(
+      new Set((staffRows ?? []).map((r) => String(r.user_id)).filter(Boolean))
+    );
+    if (staffIds.length > 0) {
+      const recipients: Array<{ to: string; name?: string }> = [];
+      for (const staffId of staffIds) {
+        const [{ data: staffAuth }, { data: staffProfile }] = await Promise.all([
+          admin.auth.admin.getUserById(staffId),
+          admin.from("profiles").select("display_name").eq("id", staffId).maybeSingle(),
+        ]);
+        if (staffAuth?.user?.email) {
+          recipients.push({
+            to: staffAuth.user.email,
+            name: staffProfile?.display_name || "Organiser",
+          });
+        }
+      }
+      const siteUrl = getSiteUrl(request);
+      const selectedRoleTitle =
+        (
+          positions as Array<{ id?: string; title?: string }>
+        ).find((p) => p.id === positionId)?.title ||
+        primaryPos?.title ||
+        "Crew Member";
+
+      await sendNewApplicantAlertEmails({
+        recipients,
+        applicantName: applicantProfile?.display_name || "A crew member",
+        applicantCity: applicantProfile?.city || "India",
+        eventTitle: String(evt.title ?? "your event"),
+        roleTitle: selectedRoleTitle,
+        rosterUrl: `${siteUrl}/agency/events/${evt.id}?tab=applications`,
+        baseUrl: siteUrl,
+      });
+    }
+  } catch {
+    // Non-blocking: application already saved.
   }
 
   return NextResponse.json({ ok: true, applicationId: created.id, status: created.status });

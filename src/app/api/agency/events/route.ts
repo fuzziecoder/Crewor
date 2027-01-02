@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/auth/redirects";
+import { sendEventPublishedAgencyEmail } from "@/lib/email/notifications";
 import { createClient } from "@/lib/supabase/server";
 import { containsAadhaarLikeNumber } from "@/lib/validation/auth";
 import { eventCategorySchema, payTypeSchema } from "@/lib/validation/events";
@@ -416,6 +418,30 @@ export async function POST(request: Request) {
       }
     } catch {
       // Best-effort auto-channel; /api/events/[id]/messages also auto-creates on first open
+    }
+
+    if (status === "published" && user.email) {
+      const { data: organiserProfile } = await supabase
+        .from("profiles")
+        .select("display_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      const firstShift = shiftList[0];
+      const dateLabel = firstShift
+        ? `${firstShift.date} · ${firstShift.startTime} – ${firstShift.endTime}`
+        : "Schedule saved in Crewor";
+      const siteUrl = getSiteUrl(request);
+
+      await sendEventPublishedAgencyEmail({
+        to: user.email,
+        name: organiserProfile?.display_name || "Organiser",
+        eventTitle: parsed.data.title,
+        roleTitle: parsed.data.roleTitle,
+        dateLabel,
+        headcount: parsed.data.headcount,
+        eventUrl: `${siteUrl}/agency/events/${eventRow.id}`,
+        baseUrl: siteUrl,
+      });
     }
 
     return NextResponse.json({
