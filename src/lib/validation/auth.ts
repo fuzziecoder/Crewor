@@ -29,11 +29,17 @@ export function isAtLeast18(dob: string, referenceDate: Date = new Date()): bool
 /**
  * Rejects strings that appear to contain an Indian Aadhaar number (12 digits grouped as 4-4-4 or continuous).
  * Crewor strictly forbids collecting or storing Aadhaar numbers.
+ * Allows Indian phone numbers prefixed with country code 91 (e.g. +919876543210 / 919876543210).
  */
 export function containsAadhaarLikeNumber(value: string): boolean {
+  // Strip Indian phone numbers explicitly prefixed with +91 or 91 before checking
+  const withoutPhones = value.replace(/(?:\+?91[\s-]?)[6-9]\d{9}\b/g, (match) => {
+    const digits = match.replace(/\D/g, "");
+    return digits.length === 12 && digits.startsWith("91") ? " " : match;
+  });
   const compact = /\b\d{12}\b/;
   const grouped = /\b\d{4}[\s-]\d{4}[\s-]\d{4}\b/;
-  return compact.test(value) || grouped.test(value);
+  return compact.test(withoutPhones) || grouped.test(withoutPhones);
 }
 
 export function normalizeIndianPhone(raw: string): string | null {

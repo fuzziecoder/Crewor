@@ -155,8 +155,10 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null);
     const parsed = manualEventPayloadSchema.safeParse(body);
     if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const fieldPath = issue?.path?.length ? ` (${issue.path.join(".")})` : "";
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "Please check your event details." },
+        { error: `${issue?.message ?? "Please check your event details."}${fieldPath}` },
         { status: 400 }
       );
     }
