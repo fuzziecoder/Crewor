@@ -141,7 +141,7 @@ export default function MapPage() {
           onClick={handleNearMe}
           className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
             userCoords
-              ? "bg-[#DCFCE7] text-[#111315]"
+              ? "bg-[var(--surface-obsidian)] text-[var(--accent-volt)]"
               : "border border-[var(--border-hairline)] bg-[var(--surface-paper)] text-[var(--text-ink)] hover:border-[var(--surface-obsidian)]"
           }`}
         >
@@ -182,10 +182,11 @@ export default function MapPage() {
 
           {/* Right detail panel matching the reference card */}
           <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[var(--surface-paper)] shadow-sm">
-              {/* Green "HIRING ACTIVELY" banner strip */}
-              <div className="bg-[#22C55E] py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-white">
-                Hiring Actively
+            <div className="overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[var(--surface-paper)]">
+              {/* Crewor obsidian & volt accent banner */}
+              <div className="flex items-center justify-center gap-2 bg-[var(--surface-obsidian)] py-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--accent-volt)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-volt)]" />
+                <span>Hiring Actively</span>
               </div>
 
               <div className="space-y-4 p-5">

@@ -115,10 +115,13 @@ export function InteractiveEventsMap({
             scrollWheelZoom: true,
           }).setView([12.9716, 77.5946], 11);
 
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap contributors",
-          }).addTo(map);
+          L.tileLayer(
+            "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+            {
+              maxZoom: 19,
+              attribution: "&copy; OpenStreetMap &copy; CARTO",
+            }
+          ).addTo(map);
 
           layerRef.current = L.layerGroup().addTo(map);
           mapRef.current = map;
@@ -160,17 +163,17 @@ export function InteractiveEventsMap({
       const active = pin.id === selectedId;
       const initial = escapeHtml(pin.agency.slice(0, 1).toUpperCase());
       const label = escapeHtml(pin.agency.slice(0, 14));
-      const borderColor = active ? "#111315" : "#22C55E";
-      const bg = active ? "#111315" : "#FFFFFF";
-      const fg = active ? "#FFFFFF" : "#111315";
+      const borderColor = active ? "#A3EA75" : "#1A1919";
+      const bg = active ? "#1A1919" : "#FFFFFF";
+      const fg = active ? "#A3EA75" : "#1A1919";
       const zStyle = active ? "z-index:999;transform:scale(1.06);" : "";
 
       const html = `
         <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;${zStyle}">
-          <div style="width:42px;height:42px;border-radius:12px;background:${bg};color:${fg};border:2.5px solid ${borderColor};box-shadow:0 4px 12px rgba(0,0,0,0.16);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;">
+          <div style="width:42px;height:42px;border-radius:12px;background:${bg};color:${fg};border:2px solid ${borderColor};box-shadow:0 4px 12px rgba(26,25,25,0.16);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;">
             ${initial}
           </div>
-          <div style="margin-top:3px;padding:1px 7px;border-radius:999px;background:#FFFFFF;color:#111315;border:1px solid #E5E7EB;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.1);">
+          <div style="margin-top:3px;padding:1px 7px;border-radius:999px;background:#FFFFFF;color:#1A1919;border:1px solid #E5E7EB;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(26,25,25,0.08);">
             ${label}
           </div>
         </div>
@@ -208,7 +211,7 @@ export function InteractiveEventsMap({
   return (
     <div
       ref={containerRef}
-      className="h-full min-h-[360px] w-full overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[#EAEDF0]"
+      className="h-full min-h-[360px] w-full overflow-hidden rounded-[24px] border border-[var(--border-hairline)] bg-[var(--surface-bone)]"
     />
   );
 }
